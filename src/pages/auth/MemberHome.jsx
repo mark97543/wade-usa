@@ -4,8 +4,8 @@
  * fallback), membership summary, and quick links into the site.
  */
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
-import { pb } from '../lib/pb.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { pb } from '../../lib/pb.js'
 
 function getDisplayName(user) {
   if (!user) return 'Rider'

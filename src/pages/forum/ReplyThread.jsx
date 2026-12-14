@@ -4,10 +4,10 @@
  * via `postReply()`, and returns to the previous thread view.
  */
 import { useParams } from "react-router-dom";
-import { getThreadAndPosts } from "../services/Forumposts";
+import { getThreadAndPosts } from "../../services/Forumposts";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { postReply } from "../services/Forumposts";
+import { postReply } from "../../services/Forumposts";
 
 export default function ReplyThread() {
     const { topicSlug, threadId } = useParams();

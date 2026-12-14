@@ -8,13 +8,13 @@
  *  3. `handleSave()` submits all fields + files as multipart FormData via `createRide()`
  *     and surfaces PocketBase unique-name validation errors cleanly.
  */
-import { createRide } from "../services/Ridedb"
+import { createRide } from "../../services/Ridedb"
 import { useNavigate } from "react-router-dom"
 import { useEffect, useState } from "react"
-import { useAuth } from "../hooks/useAuth";
-import { parseGpx } from "../services/parseGPX";
-import { generateRouteThumbnail } from "../services/generateRouteThumbnail";
-import { US_STATES, getStateName } from "../constants/usStates";
+import { useAuth } from "../../hooks/useAuth";
+import { parseGpx } from "../../services/parseGPX";
+import { generateRouteThumbnail } from "../../services/generateRouteThumbnail";
+import { US_STATES, getStateName } from "../../constants/usStates";
 
 export default function CreateRideSlug() {
     const navigate = useNavigate()

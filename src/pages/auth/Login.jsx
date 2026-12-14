@@ -5,8 +5,8 @@
  */
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import BrandLogo from '../components/BrandLogo.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
+import BrandLogo from '../../components/BrandLogo.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
 
 export default function Login() {
   const { isAuthenticated, loginWithGoogle } = useAuth()

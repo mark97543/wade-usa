@@ -4,9 +4,9 @@
  * and returns to `/forum/:topicSlug` after `createThread()` finishes.
  */
 import { useParams } from "react-router-dom"
-import { getCategoryById } from "../constants/forumCategories";
+import { getCategoryById } from "../../constants/forumCategories";
 import { useState } from "react";
-import { createThread } from "../services/Forumposts";
+import { createThread } from "../../services/Forumposts";
 import { useNavigate } from 'react-router-dom'
 
 

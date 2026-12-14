@@ -4,7 +4,7 @@
  * into `/forum/:topicSlug`.
  */
 import { useNavigate } from 'react-router-dom'
-import { CATEGORIES } from '../constants/forumCategories';
+import { CATEGORIES } from '../../constants/forumCategories';
 
 
 export default function Forum() {

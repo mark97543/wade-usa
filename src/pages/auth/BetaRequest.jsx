@@ -4,7 +4,7 @@
  * PocketBase's `request_beta` collection for manual Google Test User approval.
  */
 import { useState } from "react"
-import { RequestBeta } from "../services/RequestBeta"
+import { RequestBeta } from "../../services/RequestBeta"
 
 
 export default function BetaRequest() {

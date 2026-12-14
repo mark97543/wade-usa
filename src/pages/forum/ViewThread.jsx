@@ -5,10 +5,10 @@
  */
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
-import { getThreadAndPosts } from "../services/Forumposts";
+import { useAuth } from "../../hooks/useAuth";
+import { getThreadAndPosts } from "../../services/Forumposts";
 import { useParams } from "react-router-dom";
-import { getCategoryById } from "../constants/forumCategories";
+import { getCategoryById } from "../../constants/forumCategories";
 
 export default function ViewThread() {
     const { threadId } = useParams();

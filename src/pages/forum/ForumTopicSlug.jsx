@@ -3,12 +3,12 @@
  * Loads paginated threads (10 per page, pinned first) for the active category slug
  * via `getPosts()` and gates the "Create Post" button behind `useAuth().canCreateThread`.
  */
-import { getCategoryById } from "../constants/forumCategories";
+import { getCategoryById } from "../../constants/forumCategories";
 import { useParams } from "react-router-dom";
-import { getPosts } from "../services/Forumposts"
+import { getPosts } from "../../services/Forumposts"
 import { useEffect } from "react";
 import { useState } from "react";
-import { useAuth } from "../hooks/useAuth";
+import { useAuth } from "../../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 
 
