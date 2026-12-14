@@ -2,18 +2,18 @@
 import { pb } from '../lib/pb'
 
 // Get the Posts from the collection
-export async function getPosts(forum_category) {
+export async function getPosts(forum_category, page = 1, perPage = 10) {
     try {
-        const records = await pb.collection('forum_threads').getFullList({
+        const result = await pb.collection('forum_threads').getList(page, perPage, {
             sort: '-pinned,-created',
             filter: forum_category
                 ? pb.filter('category = {:category}', { category: forum_category })
                 : '',
         });
-        return records;
+        return result;
     } catch (error) {
         console.error('Error fetching posts:', error);
-        return [];
+        return { items: [], page: 1, totalPages: 1, totalItems: 0 };
     }
 }
 
@@ -33,21 +33,27 @@ export async function createThread(category, title, body) {
     }
 }
 
-//Pull Thread and associated posts
-export async function getThreadAndPosts(threadId) {
+//Pull Thread and associated posts (paginated replies)
+export async function getThreadAndPosts(threadId, page = 1, perPage = 20) {
     try {
-        const [thread, posts] = await Promise.all([
+        const [thread, replies] = await Promise.all([
             pb.collection('forum_threads').getOne(threadId, { expand: 'auther' }),
-            pb.collection('forum_replies').getFullList({
+            pb.collection('forum_replies').getList(page, perPage, {
                 filter: pb.filter('thread = {:threadId}', { threadId }),
                 sort: 'created',
                 expand: 'auther',
             }),
         ]);
-        return { thread, posts };
+        return {
+            thread,
+            posts: replies.items,
+            page: replies.page,
+            totalPages: replies.totalPages,
+            totalItems: replies.totalItems,
+        };
     } catch (error) {
         console.error('Error fetching thread:', error);
-        return { thread: null, posts: [] };
+        return { thread: null, posts: [], page: 1, totalPages: 1, totalItems: 0 };
     }
 }
 

@@ -9,18 +9,27 @@ export default function ViewThread() {
     const { threadId } = useParams();
     const [thread, setThread] = useState(null);
     const [posts, setPosts] = useState([]);
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
     const { canCreateThread } = useAuth();
     const navigate = useNavigate();
     const category = thread ? getCategoryById(thread.category) : null;
 
     useEffect(() => {
+        setPage(1);
+    }, [threadId]);
+
+    useEffect(() => {
         async function loadThread() {
-            const { thread, posts } = await getThreadAndPosts(threadId)
-            setThread(thread)
-            setPosts(posts ?? [])
+            const result = await getThreadAndPosts(threadId, page, 20);
+            setThread(result.thread);
+            setPosts(result.posts ?? []);
+            setTotalPages(result.totalPages ?? 1);
+            setTotalItems(result.totalItems ?? 0);
         }
         loadThread();
-    }, [threadId]);
+    }, [threadId, page]);
 
     if (!thread) {
         return (
@@ -49,7 +58,7 @@ export default function ViewThread() {
                         <span className="badge badge-accent">{category.label}</span>
                     )}
                     <span className="badge badge-muted">
-                        {posts.length} {posts.length === 1 ? 'Reply' : 'Replies'}
+                        {totalItems} {totalItems === 1 ? 'Reply' : 'Replies'}
                     </span>
                 </div>
             </div>
@@ -87,7 +96,7 @@ export default function ViewThread() {
             <section className="stack-sm">
                 <div className="replies-header">
                     <h2 className="section-title" style={{ margin: 0 }}>
-                        Replies ({posts.length})
+                        Replies ({totalItems})
                     </h2>
                 </div>
 
@@ -117,6 +126,31 @@ export default function ViewThread() {
                             </article>
                         ))}
                     </div>
+                )}
+
+                {totalPages > 1 && (
+                    <nav className="pagination" aria-label="Reply pagination">
+                        <button
+                            type="button"
+                            className="btn btn-secondary"
+                            disabled={page <= 1}
+                            onClick={() => setPage((p) => p - 1)}
+                        >
+                            &larr; Previous
+                        </button>
+                        <span className="pagination-info">
+                            Page <span className="pagination-current">{page}</span> of{' '}
+                            {totalPages}
+                        </span>
+                        <button
+                            type="button"
+                            className="btn btn-secondary"
+                            disabled={page >= totalPages}
+                            onClick={() => setPage((p) => p + 1)}
+                        >
+                            Next &rarr;
+                        </button>
+                    </nav>
                 )}
             </section>
 

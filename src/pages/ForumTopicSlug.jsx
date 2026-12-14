@@ -14,13 +14,22 @@ export default function ForumTopicSlug() {
     const label = getCategoryById(topicSlug)?.label;
     const [posts, setPosts] = useState([]);
     const { canCreateThread } = useAuth();
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
 
 
     useEffect(() => {
-        getPosts(topicSlug).then((posts) => {
-            setPosts(posts);
-        });
+        setPage(1);
     }, [topicSlug]);
+
+    useEffect(() => {
+        getPosts(topicSlug, page, 10).then((result) => {
+            setPosts(result.items);
+            setTotalPages(result.totalPages);
+            setTotalItems(result.totalItems);
+        });
+    }, [topicSlug, page]);
 
 
     return (
@@ -35,7 +44,7 @@ export default function ForumTopicSlug() {
                 </button>
                 <div className="row">
                     <span className="badge badge-muted">
-                        {posts.length} {posts.length === 1 ? 'Thread' : 'Threads'}
+                        {totalItems} {totalItems === 1 ? 'Thread' : 'Threads'}
                     </span>
                     {canCreateThread && (
                         <button
@@ -110,6 +119,31 @@ export default function ForumTopicSlug() {
                         </article>
                     ))}
                 </section>
+            )}
+
+            {totalPages > 1 && (
+                <nav className="pagination" aria-label="Thread pagination">
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => p - 1)}
+                    >
+                        &larr; Previous
+                    </button>
+                    <span className="pagination-info">
+                        Page <span className="pagination-current">{page}</span> of{' '}
+                        {totalPages}
+                    </span>
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => p + 1)}
+                    >
+                        Next &rarr;
+                    </button>
+                </nav>
             )}
         </div>
     )
