@@ -1,8 +1,9 @@
 /**
  * Client-side GPX XML parser built on the browser's native DOMParser (zero dependencies).
- * Normalizes exports from Kurviger, Rever, Gaia, and Garmin into two clean structures:
+ * Normalizes exports from Kurviger, Rever, Gaia, and Garmin into three clean outputs:
  *  - `stops`: named waypoints / route points (tagged 'stop' vs 'shaping') for storage & stop lists
  *  - `track`: downsampled road-hugging <trkpt> polyline (up to 300 points) for crisp map rendering
+ *  - `distance`: total route distance in miles (Haversine sum over full raw track, or stops fallback)
  */
 
 /**
@@ -33,12 +34,35 @@ function samplePoints(points, maxPoints) {
 }
 
 /**
- * Parse a user-selected `.gpx` File into normalized stops and an optional road track.
+ * Calculate total path distance in miles using the Haversine formula.
+ * @param {Array<{ lat: number, lng: number }>} points
+ * @returns {number} Distance in miles rounded to 1 decimal place
+ */
+function calcDistanceMiles(points) {
+    if (points.length < 2) return 0
+    const R = 3958.8 // Earth radius in miles
+    let total = 0
+    for (let i = 1; i < points.length; i++) {
+        const dLat = ((points[i].lat - points[i - 1].lat) * Math.PI) / 180
+        const dLng = ((points[i].lng - points[i - 1].lng) * Math.PI) / 180
+        const lat1 = (points[i - 1].lat * Math.PI) / 180
+        const lat2 = (points[i].lat * Math.PI) / 180
+        const a =
+            Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2
+        total += 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+    }
+    return Math.round(total * 10) / 10
+}
+
+/**
+ * Parse a user-selected `.gpx` File into normalized stops, optional road track, and distance in miles.
  *
  * @param {File} file - Browser File object from an <input type="file">
  * @returns {Promise<{
  *   stops: Array<{ name: string, lat: number, lng: number, kind: 'stop' | 'shaping' }>,
- *   track: Array<{ lat: number, lng: number }>
+ *   track: Array<{ lat: number, lng: number }>,
+ *   distance: number
  * }>}
  */
 export async function parseGpx(file) {
@@ -99,5 +123,8 @@ export async function parseGpx(file) {
         }))
     }
 
-    return { stops, track }
+    // Compute total miles from the full raw track when available for best curve accuracy
+    const distance = calcDistanceMiles(rawTrack.length >= 2 ? rawTrack : stops)
+
+    return { stops, track, distance }
 }

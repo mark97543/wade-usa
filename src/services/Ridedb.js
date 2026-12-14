@@ -11,6 +11,7 @@
  *  - thumbnail (file, auto-generated 640x360 OpenStreetMap route image)
  *  - states (multi-select US state codes)
  *  - public (bool: true = public directory, false = personal private garage)
+ *  - distance (number, total route length in miles)
  */
 import { pb } from '../lib/pb'
 
@@ -26,6 +27,7 @@ import { pb } from '../lib/pb'
  * @param {File | null} [thumbnail=null] - Generated map thumbnail image
  * @param {string[]} [states=[]] - Two-letter US state codes passed through
  * @param {boolean} [isPublic=true] - Whether the ride is publicly visible
+ * @param {number | string} [distance=0] - Total route distance in miles
  * @returns {Promise<object>} Newly created PocketBase ride record
  */
 export async function createRide(
@@ -36,6 +38,7 @@ export async function createRide(
     thumbnail = null,
     states = [],
     isPublic = true,
+    distance = 0,
 ) {
     // PocketBase SDK automatically handles multipart/form-data when passed a FormData instance
     const formData = new FormData()
@@ -44,6 +47,7 @@ export async function createRide(
     formData.append('stops', JSON.stringify(stops)) // JSON columns must be stringified in FormData
     formData.append('body', body)
     formData.append('public', String(Boolean(isPublic)))
+    formData.append('distance', String(Number(distance) || 0))
 
     // Multi-select fields in FormData expect one entry per selected value under the same key
     states.forEach((st) => {

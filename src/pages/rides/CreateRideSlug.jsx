@@ -26,6 +26,8 @@ export default function CreateRideSlug() {
     const [body, setBody] = useState('')
     const [states, setStates] = useState([])
     const [isPublic, setIsPublic] = useState(true)
+    const [distance, setDistance] = useState('')
+    const [distanceSource, setDistanceSource] = useState('')
     const [thumbnail, setThumbnail] = useState(null)
     const [thumbnailUrl, setThumbnailUrl] = useState('')
     const [generatingThumb, setGeneratingThumb] = useState(false)
@@ -56,7 +58,7 @@ export default function CreateRideSlug() {
     const handleSave = async () => {
         setError('')
         try {
-            await createRide(name, gpxFile, stops, body, thumbnail, states, isPublic)
+            await createRide(name, gpxFile, stops, body, thumbnail, states, isPublic, distance)
             navigate('/rides') // only navigate on success!
         } catch (err) {
             const nameErr = err?.response?.data?.name
@@ -76,9 +78,15 @@ export default function CreateRideSlug() {
         setGpxFile(file)
         setThumbnail(null)
         try {
-            const { stops: parsedStops, track } = await parseGpx(file)
+            const { stops: parsedStops, track, distance: calcMiles } = await parseGpx(file)
             setStops(parsedStops)
-            console.log('Parsed Stops: ', parsedStops, 'Track points:', track.length)
+            if (calcMiles > 0) {
+                setDistance(String(calcMiles))
+                setDistanceSource(track.length >= 2 ? 'track' : 'waypoints')
+            } else {
+                setDistanceSource('')
+            }
+            console.log('Parsed Stops: ', parsedStops, 'Track points:', track.length, 'Miles:', calcMiles)
 
             if (parsedStops.length > 0 || track.length > 0) {
                 setGeneratingThumb(true)
@@ -92,6 +100,8 @@ export default function CreateRideSlug() {
             setError('Could not read that GPX file. Make sure it is a valid .gpx export.')
             setGpxFile(null)
             setStops([])
+            setDistance('')
+            setDistanceSource('')
             setThumbnail(null)
         } finally {
             setGeneratingThumb(false)
@@ -257,7 +267,7 @@ export default function CreateRideSlug() {
                                 alt="Generated route map preview"
                             />
                             <span className="badge badge-accent thumb-preview-badge">
-                                Map Thumbnail Ready
+                                Map Thumbnail Ready{Number(distance) > 0 ? ` • ${distance} mi` : ''}
                             </span>
                         </div>
                     )}
@@ -283,6 +293,34 @@ export default function CreateRideSlug() {
                             </div>
                         </div>
                     )}
+                </div>
+
+                <div className="field">
+                    <div className="field-header">
+                        <label className="label" htmlFor="rideDistance">
+                            Total Distance (miles)
+                        </label>
+                        {distanceSource && (
+                            <span className="field-counter">
+                                {distanceSource === 'track'
+                                    ? 'Auto-calculated from GPX track'
+                                    : 'Straight-line estimate — adjust if needed'}
+                            </span>
+                        )}
+                    </div>
+                    <input
+                        className="input mono"
+                        type="number"
+                        id="rideDistance"
+                        min="0"
+                        step="0.1"
+                        placeholder="e.g. 184.5 (auto-fills from GPX)"
+                        value={distance}
+                        onChange={(e) => {
+                            setDistance(e.target.value)
+                            setDistanceSource('')
+                        }}
+                    />
                 </div>
 
                 <div className="field">

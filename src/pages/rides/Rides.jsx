@@ -21,6 +21,3 @@ export default function Rides() {
     )
 }
 
-//TODO: Add Search
-//TODO: Add Filters
-//TODO: Pull Rides
