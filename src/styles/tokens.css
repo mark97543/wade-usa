@@ -1,0 +1,126 @@
+/* ==========================================================================
+   Iter Viae Theme Tokens — "Asphalt & Amber"
+   Edit colors, typography, or spacing here to update the whole app.
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  /* Surfaces (Asphalt & Carbon) */
+  --bg-page: #0c0e11;
+  --bg-surface: #14181e;
+  --bg-elevated: #1c222b;
+  --bg-subtle: #101318;
+  --bg-header: rgba(12, 14, 17, 0.82);
+
+  /* Borders (Brushed Steel) */
+  --border-subtle: #252c37;
+  --border-strong: #374151;
+  --border-accent: rgba(249, 115, 22, 0.45);
+
+  /* Text */
+  --text-primary: #f3f5f8;
+  --text-secondary: #9aa4b2;
+  --text-muted: #6c7787;
+  --text-on-accent: #0c0e11;
+
+  /* Brand Accent (Ignition Amber) */
+  --accent: #f97316;
+  --accent-hover: #fb923c;
+  --accent-active: #ea580c;
+  --accent-soft: rgba(249, 115, 22, 0.14);
+  --accent-glow: 0 0 28px rgba(249, 115, 22, 0.22);
+
+  /* Semantic Status */
+  --status-success: #22c55e;
+  --status-success-soft: rgba(34, 197, 94, 0.14);
+  --status-warning: #eab308;
+  --status-warning-soft: rgba(234, 179, 8, 0.14);
+  --status-danger: #ef4444;
+  --status-danger-soft: rgba(239, 68, 68, 0.14);
+  --status-info: #38bdf8;
+  --status-info-soft: rgba(56, 189, 248, 0.14);
+
+  /* Effects */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --grid-line: rgba(255, 255, 255, 0.03);
+  --hero-glow: radial-gradient(
+    65% 55% at 50% 0%,
+    rgba(249, 115, 22, 0.16) 0%,
+    rgba(249, 115, 22, 0.04) 45%,
+    transparent 100%
+  );
+}
+
+/* High-contrast "Daylight Ride" light theme for bright sunlight / mobile */
+[data-theme='light'] {
+  --bg-page: #f5f5f3;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ecebe7;
+  --bg-subtle: #f0efe9;
+  --bg-header: rgba(245, 245, 243, 0.86);
+
+  --border-subtle: #dedcd5;
+  --border-strong: #c4c1b7;
+  --border-accent: rgba(234, 88, 12, 0.4);
+
+  --text-primary: #14171c;
+  --text-secondary: #4b5563;
+  --text-muted: #737b86;
+  --text-on-accent: #ffffff;
+
+  --accent: #ea580c;
+  --accent-hover: #c2410c;
+  --accent-active: #9a3412;
+  --accent-soft: rgba(234, 88, 12, 0.11);
+  --accent-glow: 0 0 24px rgba(234, 88, 12, 0.18);
+
+  --status-success: #16a34a;
+  --status-success-soft: rgba(22, 163, 74, 0.12);
+  --status-warning: #ca8a04;
+  --status-warning-soft: rgba(202, 138, 4, 0.12);
+  --status-danger: #dc2626;
+  --status-danger-soft: rgba(220, 38, 38, 0.12);
+  --status-info: #0284c7;
+  --status-info-soft: rgba(2, 132, 199, 0.12);
+
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.09);
+  --grid-line: rgba(15, 23, 42, 0.04);
+  --hero-glow: radial-gradient(
+    65% 55% at 50% 0%,
+    rgba(234, 88, 12, 0.13) 0%,
+    rgba(234, 88, 12, 0.03) 45%,
+    transparent 100%
+  );
+}
+
+:root {
+  /* Typography */
+  --font-roman: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* Spacing & Layout */
+  --container-max: 1120px;
+  --header-height: 64px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+
+  /* Motion */
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-base: 220ms cubic-bezier(0.2, 0, 0, 1);
+}
