@@ -13,6 +13,8 @@ import AddThread from './pages/AddThread.jsx'
 import ViewThread from './pages/ViewThread.jsx'
 import ReplyThread from './pages/ReplyThread.jsx'
 import BetaRequest from './pages/BetaRequest.jsx'
+import Rides from './pages/Rides.jsx'
+import CreateRideSlug from './pages/CreateRideSlug.jsx'
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ export default function App() {
         <Route path="reply-thread/:topicSlug/:threadId" element={<ReplyThread />} />
         <Route path="about" element={<About />} />
         <Route path="login" element={<Login />} />
+        <Route path="rides" element={<Rides />} />
+        <Route path="create-ride-slug" element={<CreateRideSlug />} />
         <Route path="beta-request" element={<BetaRequest />} />
         <Route element={<ProtectedRoute />}>
           <Route path="member" element={<MemberHome />} />

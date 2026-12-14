@@ -15,9 +15,11 @@ Getting the site live and establishing the foundation. Launching on a personal d
 
 ### Phase 2 — Community Polish & Moto Trips *(In Progress)*
 - [x] Closed beta access request flow (`/beta-request` + `request_beta` collection for the Founding 100 beta)
-- [ ] Forum enhancements (pagination, edit/delete own posts, route protection on create/reply routes)
-- [ ] Set up PocketBase collections for moto trips, stories, and after-action logs
-- [ ] Support waypoints / uploaded GPX files & interactive route maps
+- [x] Forum pagination (10 threads per page, 20 replies per page)
+- [x] Forum moderation policy: members create-only for transparency; edit/delete handled by Admins via PocketBase
+- [x] Route protection on create/reply routes (`/add-thread/:topicSlug`, `/reply-thread/:topicSlug/:threadId`)
+- [ ] Design & build PocketBase collections for moto trips, stories, and after-action logs *(planning)*
+- [ ] Support waypoints / uploaded GPX files & interactive route maps *(planning)*
 
 ## Tech Stack
 
@@ -27,8 +29,8 @@ Getting the site live and establishing the foundation. Launching on a personal d
 - **Pages & Routes:**
   - `/` — `Home`
   - `/forum` — `Forum` (category directory)
-  - `/forum/:topicSlug` — `ForumTopicSlug` (threads by category)
-  - `/forum/:topicSlug/:threadId` — `ViewThread` (thread + replies)
+  - `/forum/:topicSlug` — `ForumTopicSlug` (paginated threads by category, 10/page)
+  - `/forum/:topicSlug/:threadId` — `ViewThread` (thread + paginated replies, 20/page)
   - `/add-thread/:topicSlug` — `AddThread` (new thread composer)
   - `/reply-thread/:topicSlug/:threadId` — `ReplyThread` (reply composer)
   - `/about` — `About`
@@ -56,7 +58,7 @@ Getting the site live and establishing the foundation. Launching on a personal d
 
 ### Security
 - Authentication via **Google OAuth2** (backed by PocketBase)
-- PocketBase API rules enforce public read with authenticated write restricted to `approved = true`, `banned = false`, non-empty `username`, non-locked threads, and author-only edit/delete
+- PocketBase API rules enforce public read with authenticated write restricted to `approved = true`, `banned = false`, non-empty `username`, and non-locked threads; forum UI is create-only for transparency, with edits/deletes handled by Admins via PocketBase
 - `request_beta` allows public submission (`Create`) while locking `List`/`View`/`Update`/`Delete` to Superusers only so submitted emails stay private
 
 ## Deployment — Easypanel
