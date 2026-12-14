@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { RequestBeta } from "../services/RequestBeta"
 
 
 export default function BetaRequest() {
@@ -11,7 +12,7 @@ export default function BetaRequest() {
     function handleSubmit(e) {
         e.preventDefault()
         //Add the gmail, and username to a database
-
+        RequestBeta(gmail, username)
         //Succsess
         setSuccess(true)
     }
