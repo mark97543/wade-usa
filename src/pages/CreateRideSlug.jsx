@@ -1,8 +1,10 @@
 import { createRide } from "../services/Ridedb"
 import { useNavigate } from "react-router-dom"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useAuth } from "../hooks/useAuth";
 import { parseGpx } from "../services/parseGPX";
+import { generateRouteThumbnail } from "../services/generateRouteThumbnail";
+import { US_STATES, getStateName } from "../constants/usStates";
 
 export default function CreateRideSlug() {
     const navigate = useNavigate()
@@ -12,11 +14,37 @@ export default function CreateRideSlug() {
     const [gpxFile, setGpxFile] = useState(null)
     const [stops, setStops] = useState([])
     const [body, setBody] = useState('')
+    const [states, setStates] = useState([])
+    const [isPublic, setIsPublic] = useState(true)
+    const [thumbnail, setThumbnail] = useState(null)
+    const [thumbnailUrl, setThumbnailUrl] = useState('')
+    const [generatingThumb, setGeneratingThumb] = useState(false)
+
+    useEffect(() => {
+        if (!thumbnail) {
+            setThumbnailUrl('')
+            return
+        }
+        const url = URL.createObjectURL(thumbnail)
+        setThumbnailUrl(url)
+        return () => URL.revokeObjectURL(url)
+    }, [thumbnail])
+
+    const handleAddState = (e) => {
+        const code = e.target.value
+        if (!code) return
+        setStates((prev) => (prev.includes(code) ? prev : [...prev, code]))
+        e.target.value = ''
+    }
+
+    const handleRemoveState = (code) => {
+        setStates((prev) => prev.filter((st) => st !== code))
+    }
 
     const handleSave = async () => {
         setError('')
         try {
-            await createRide(name, gpxFile, stops, body)
+            await createRide(name, gpxFile, stops, body, thumbnail, states, isPublic)
             navigate('/rides') // only navigate on success!
         } catch (err) {
             const nameErr = err?.response?.data?.name
@@ -33,13 +61,27 @@ export default function CreateRideSlug() {
         if (!file) return
         setError('')
         setGpxFile(file)
+        setThumbnail(null)
         try {
-            const parsed = await parseGpx(file)
-            setStops(parsed)
-            console.log('Parsed Stops: ', parsed)
+            const { stops: parsedStops, track } = await parseGpx(file)
+            setStops(parsedStops)
+            console.log('Parsed Stops: ', parsedStops, 'Track points:', track.length)
+
+            if (parsedStops.length > 0 || track.length > 0) {
+                setGeneratingThumb(true)
+                const thumbFile = await generateRouteThumbnail({
+                    stops: parsedStops,
+                    track,
+                })
+                setThumbnail(thumbFile)
+            }
         } catch (err) {
             setError('Could not read that GPX file. Make sure it is a valid .gpx export.')
+            setGpxFile(null)
             setStops([])
+            setThumbnail(null)
+        } finally {
+            setGeneratingThumb(false)
         }
     }
 
@@ -81,6 +123,75 @@ export default function CreateRideSlug() {
                 </div>
 
                 <div className="field">
+                    <div className="field-header">
+                        <label className="label" htmlFor="rideStates">
+                            States Passed Through
+                        </label>
+                        <span className="field-counter">
+                            {states.length} selected
+                        </span>
+                    </div>
+                    <select
+                        id="rideStates"
+                        className="input"
+                        defaultValue=""
+                        onChange={handleAddState}
+                    >
+                        <option value="">Add a state...</option>
+                        {US_STATES.filter((st) => !states.includes(st.code)).map((st) => (
+                            <option key={st.code} value={st.code}>
+                                {st.code} &mdash; {st.name}
+                            </option>
+                        ))}
+                    </select>
+                    {states.length > 0 && (
+                        <div className="state-chips">
+                            {states.map((code) => (
+                                <button
+                                    key={code}
+                                    type="button"
+                                    className="state-chip"
+                                    title={`Remove ${getStateName(code)}`}
+                                    onClick={() => handleRemoveState(code)}
+                                >
+                                    <span>{code} &mdash; {getStateName(code)}</span>
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="visibility-card">
+                    <div className="visibility-info">
+                        <span className="visibility-title">Route Visibility</span>
+                        <span className="field-hint">
+                            {isPublic
+                                ? 'Public — visible to all riders on Iter Viae.'
+                                : 'Private — only visible to you in your personal garage.'}
+                        </span>
+                    </div>
+                    <div className="visibility-toggle" role="group" aria-label="Route visibility">
+                        <button
+                            type="button"
+                            className={`visibility-opt${isPublic ? ' active' : ''}`}
+                            aria-pressed={isPublic}
+                            onClick={() => setIsPublic(true)}
+                        >
+                            Public
+                        </button>
+                        <button
+                            type="button"
+                            className={`visibility-opt${!isPublic ? ' active' : ''}`}
+                            aria-pressed={!isPublic}
+                            onClick={() => setIsPublic(false)}
+                        >
+                            Private
+                        </button>
+                    </div>
+                </div>
+
+                <div className="field">
                     <span className="label">GPX Route File</span>
                     <label
                         htmlFor="gpxFile"
@@ -119,6 +230,25 @@ export default function CreateRideSlug() {
                         </span>
                     </label>
 
+                    {generatingThumb && (
+                        <div className="card thread-loading" style={{ padding: '1rem' }}>
+                            <span className="pulse-dot" aria-hidden="true" />
+                            <span>Rendering route map thumbnail...</span>
+                        </div>
+                    )}
+
+                    {thumbnailUrl && !generatingThumb && (
+                        <div className="thumb-preview">
+                            <img
+                                src={thumbnailUrl}
+                                alt="Generated route map preview"
+                            />
+                            <span className="badge badge-accent thumb-preview-badge">
+                                Map Thumbnail Ready
+                            </span>
+                        </div>
+                    )}
+
                     {stops.length > 0 && (
                         <div className="gpx-preview">
                             <span className="stat-label">
@@ -154,10 +284,14 @@ export default function CreateRideSlug() {
                     ></textarea>
                 </div>
 
-                <aside className="callout">
-                    <strong>Privacy tip:</strong> Start routes from a public gas
-                    station or landmark&mdash;never your home address.
-                </aside>
+                {isPublic && (
+                    <aside className="callout">
+                        <strong>Privacy tip:</strong> For public routes, start from a
+                        public gas station or landmark&mdash;never your home address.
+                        Switch to <strong>Private</strong> above if you want to save a
+                        personal home-start route.
+                    </aside>
+                )}
 
                 <div className="composer-actions">
                     <button
@@ -171,6 +305,7 @@ export default function CreateRideSlug() {
                         <button
                             type="button"
                             className="btn btn-primary"
+                            disabled={generatingThumb}
                             onClick={handleSave}
                         >
                             Save Ride
