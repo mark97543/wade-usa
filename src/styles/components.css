@@ -1083,3 +1083,26 @@
   font-size: 0.74rem;
   color: var(--text-muted);
 }
+
+/* Beta Request Page */
+.beta-shell {
+  max-width: 600px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.success-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--status-success-soft);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: var(--status-success);
+}

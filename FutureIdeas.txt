@@ -1,3 +1,4 @@
 1. DM Messeging System 
 2. Chatbox (Maybe)
 3. Ride Badges
+4. User Privacy Policy to take out of beta. 

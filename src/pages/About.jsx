@@ -68,6 +68,17 @@ export default function About() {
             <li className="info-list-item">
               <span className="info-list-marker">03</span>
               <div>
+                <strong>No spam emails.</strong>{' '}
+                <span className="text-muted">
+                  Every email&mdash;whether automated or human-written&mdash;is
+                  strictly for site business (like beta approval or account
+                  updates), never marketing or pushing a product.
+                </span>
+              </div>
+            </li>
+            <li className="info-list-item">
+              <span className="info-list-marker">04</span>
+              <div>
                 <strong>Zero bullying.</strong>{' '}
                 <span className="text-muted">
                   Friendly trash talk is fine; being a jerk isn&apos;t.
@@ -75,7 +86,7 @@ export default function About() {
               </div>
             </li>
             <li className="info-list-item">
-              <span className="info-list-marker">04</span>
+              <span className="info-list-marker">05</span>
               <div>
                 <strong>Two wheels is two wheels.</strong>{' '}
                 <span className="text-muted">
