@@ -1,3 +1,8 @@
+/**
+ * Public landing page (`/`).
+ * Displays the Iter Viae split hero, Roman-moto crest, and core value pillars,
+ * switching the primary CTA based on whether the visitor is signed in.
+ */
 import { Link } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'

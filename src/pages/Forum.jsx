@@ -1,3 +1,8 @@
+/**
+ * Forum category directory (`/forum`).
+ * Renders clickable rows from the shared `CATEGORIES` constant and navigates
+ * into `/forum/:topicSlug`.
+ */
 import { useNavigate } from 'react-router-dom'
 import { CATEGORIES } from '../constants/forumCategories';
 

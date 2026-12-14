@@ -1,10 +1,33 @@
+/**
+ * PocketBase data service for the `rides` collection (routes, GPX files & thumbnails).
+ *
+ * Collection columns:
+ *  - id (system), created (autodate), updated (autodate)
+ *  - name (plain text, unique index)
+ *  - user (relation -> users)
+ *  - body (plain text route description)
+ *  - gpx_file (file, raw uploaded .gpx)
+ *  - stops (json array of parsed { name, lat, lng, kind } points)
+ *  - thumbnail (file, auto-generated 640x360 OpenStreetMap route image)
+ *  - states (multi-select US state codes)
+ *  - public (bool: true = public directory, false = personal private garage)
+ */
 import { pb } from '../lib/pb'
 
-
-//DB Name: rides 
-//DB Columns: id(auto), name(text), created(auto), updated(auto), user(relation), body(text), gpx_file(file), stops(json), thumbnail(file), states(multi-select), public(bool)
-
-//Add new trip
+/**
+ * Create a new ride record using FormData (required whenever File fields are attached).
+ * Throws PocketBase ClientResponseError on validation/unique-index failure so the caller
+ * can display specific field errors (e.g. `err.response.data.name.code === 'validation_not_unique'`).
+ *
+ * @param {string} name - Ride title (trimmed before save)
+ * @param {File | null} gpxFile - Raw uploaded .gpx file
+ * @param {Array<{ name: string, lat: number, lng: number, kind: string }>} [stops=[]] - Parsed stops/shaping points
+ * @param {string} [body=''] - Route description & road notes
+ * @param {File | null} [thumbnail=null] - Generated map thumbnail image
+ * @param {string[]} [states=[]] - Two-letter US state codes passed through
+ * @param {boolean} [isPublic=true] - Whether the ride is publicly visible
+ * @returns {Promise<object>} Newly created PocketBase ride record
+ */
 export async function createRide(
     name,
     gpxFile,
@@ -14,13 +37,15 @@ export async function createRide(
     states = [],
     isPublic = true,
 ) {
+    // PocketBase SDK automatically handles multipart/form-data when passed a FormData instance
     const formData = new FormData()
     formData.append('name', name.trim())
     formData.append('user', pb.authStore.record?.id)
-    formData.append('stops', JSON.stringify(stops))
+    formData.append('stops', JSON.stringify(stops)) // JSON columns must be stringified in FormData
     formData.append('body', body)
     formData.append('public', String(Boolean(isPublic)))
 
+    // Multi-select fields in FormData expect one entry per selected value under the same key
     states.forEach((st) => {
         formData.append('states', st)
     })

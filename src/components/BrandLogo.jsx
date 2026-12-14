@@ -1,3 +1,9 @@
+/**
+ * Custom Roman-moto geometric SVG emblem for Iter Viae.
+ * Inherits color from CSS `currentColor` so it adapts cleanly across dark/light themes.
+ *
+ * @param {{ size?: number, className?: string }} props
+ */
 export default function BrandLogo({ size = 24, className = '' }) {
   return (
     <svg

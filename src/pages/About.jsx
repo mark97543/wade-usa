@@ -1,3 +1,8 @@
+/**
+ * About page (`/about`).
+ * Introduces Iter Viae and Solo, outlines community Ground Rules (free, 0 ads,
+ * no spam, zero bullying, all two wheels welcome), and tracks Phase 1 progress.
+ */
 export default function About() {
   return (
     <div className="stack">

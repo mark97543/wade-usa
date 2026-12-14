@@ -1,3 +1,13 @@
+/**
+ * Create Ride & GPX uploader page (`/create-ride-slug`).
+ *
+ * End-to-end flow:
+ *  1. Rider enters title, states passed through, Public/Private visibility, and notes.
+ *  2. Selecting a `.gpx` file parses stops + track via `parseGpx()` and renders an
+ *     OpenStreetMap road-atlas thumbnail via `generateRouteThumbnail()`.
+ *  3. `handleSave()` submits all fields + files as multipart FormData via `createRide()`
+ *     and surfaces PocketBase unique-name validation errors cleanly.
+ */
 import { createRide } from "../services/Ridedb"
 import { useNavigate } from "react-router-dom"
 import { useEffect, useState } from "react"
@@ -20,6 +30,7 @@ export default function CreateRideSlug() {
     const [thumbnailUrl, setThumbnailUrl] = useState('')
     const [generatingThumb, setGeneratingThumb] = useState(false)
 
+    // Manage temporary blob preview URL for the generated map thumbnail and clean it up to avoid memory leaks
     useEffect(() => {
         if (!thumbnail) {
             setThumbnailUrl('')
@@ -30,6 +41,7 @@ export default function CreateRideSlug() {
         return () => URL.revokeObjectURL(url)
     }, [thumbnail])
 
+    // Add/remove 2-letter state codes for PocketBase's multi-select `rides.states` column
     const handleAddState = (e) => {
         const code = e.target.value
         if (!code) return
@@ -56,6 +68,7 @@ export default function CreateRideSlug() {
         }
     }
 
+    // Parse selected GPX in-browser, extract stops/track, and render static map thumbnail
     const handleFileChange = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return

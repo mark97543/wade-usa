@@ -2,4 +2,4 @@
 2. Chatbox (Maybe)
 3. Ride Badges
 4. User Privacy Policy to take out of beta. 
-5. Member edit ride in there home page only if they own the ride. 
+5. Member edit ride in there home page only if they own the ride.(We will have public and Private Garage) 

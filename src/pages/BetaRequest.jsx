@@ -1,3 +1,8 @@
+/**
+ * Closed-beta access request page (`/beta-request`).
+ * Collects a rider's Google email and desired road name and stores them in
+ * PocketBase's `request_beta` collection for manual Google Test User approval.
+ */
 import { useState } from "react"
 import { RequestBeta } from "../services/RequestBeta"
 

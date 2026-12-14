@@ -1,3 +1,7 @@
+/**
+ * Catch-all 404 page (`*`).
+ * Reads `useLocation().pathname` to display the unmatched route as a GPS readout.
+ */
 import { Link, useLocation } from 'react-router-dom'
 
 export default function NotFound() {

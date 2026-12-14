@@ -1,3 +1,13 @@
+/**
+ * Offscreen HTML5 Canvas static map thumbnail generator for uploaded GPX routes.
+ *
+ * Runs once in the browser during ride creation so the resulting ~50 KB WebP/PNG
+ * image is stored directly in PocketBase (`rides.thumbnail`), avoiding repeated
+ * external map tile requests when riders browse the `/rides` directory.
+ *
+ * Uses standard Web Mercator (EPSG:3857) projection with fractional zoom scaling
+ * so routes always fill the 640x360 frame cleanly with high road-label detail.
+ */
 const WIDTH = 640
 const HEIGHT = 360
 const TILE_SIZE = 256
@@ -5,10 +15,12 @@ const PADDING = 28
 const MAX_ZOOM = 15
 const MIN_ZOOM = 2
 
+/** Convert longitude (-180..180) to Web Mercator world pixel X at `zoom`. */
 function lngToWorldX(lng, zoom) {
     return ((lng + 180) / 360) * TILE_SIZE * Math.pow(2, zoom)
 }
 
+/** Convert latitude (-85.05..85.05) to Web Mercator world pixel Y at `zoom`. */
 function latToWorldY(lat, zoom) {
     const clamped = Math.max(-85.0511, Math.min(85.0511, lat))
     const rad = (clamped * Math.PI) / 180
@@ -19,6 +31,7 @@ function latToWorldY(lat, zoom) {
     )
 }
 
+/** Calculate the exact continuous (fractional) zoom that fits `bounds` inside the padded canvas. */
 function pickExactZoom(bounds) {
     if (bounds.minLat === bounds.maxLat && bounds.minLng === bounds.maxLng) {
         return 13
@@ -116,6 +129,11 @@ function canvasToFile(canvas) {
  * - Uses the road-hugging <trkpt> `track` when available, or falls back to a dashed line through `stops`.
  */
 export async function generateRouteThumbnail({ stops = [], track = [] }) {
+    // TODO (Phase 3 - Internal Valhalla):
+    // When internal Valhalla is live (costing: 'motorcycle'), if `track` is empty
+    // (or when creating a route from waypoints without a GPX track), call Valhalla's
+    // `/route` endpoint with `stops` to snap the polyline onto real roads instead of
+    // falling back to straight dashed waypoint-to-waypoint lines.
     const hasTrack = track.length >= 2
     const pathPoints = hasTrack ? track : stops
     const allPoints = [...pathPoints, ...stops].filter(
@@ -171,6 +189,9 @@ export async function generateRouteThumbnail({ stops = [], track = [] }) {
     for (let tx = startTileX; tx <= endTileX; tx++) {
         const wrappedX = ((tx % maxTileIndex) + maxTileIndex) % maxTileIndex
         for (let ty = startTileY; ty <= endTileY; ty++) {
+            // TODO (Phase 3 - Self-Hosted Tiles / Valhalla):
+            // Swap this URL to our internal tile server (e.g. tiles.wade-usa.com)
+            // once self-hosted map tiles are deployed alongside Valhalla.
             const url = `https://tile.openstreetmap.org/${tileZoom}/${wrappedX}/${ty}.png`
             const drawX = tx * tileDisplaySize - originX
             const drawY = ty * tileDisplaySize - originY

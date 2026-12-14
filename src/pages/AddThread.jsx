@@ -1,3 +1,8 @@
+/**
+ * New forum thread composer (`/add-thread/:topicSlug`).
+ * Pre-fills the category from `:topicSlug`, disables submit while saving,
+ * and returns to `/forum/:topicSlug` after `createThread()` finishes.
+ */
 import { useParams } from "react-router-dom"
 import { getCategoryById } from "../constants/forumCategories";
 import { useState } from "react";

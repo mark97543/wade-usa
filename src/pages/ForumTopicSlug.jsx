@@ -1,3 +1,8 @@
+/**
+ * Category thread listing (`/forum/:topicSlug`).
+ * Loads paginated threads (10 per page, pinned first) for the active category slug
+ * via `getPosts()` and gates the "Create Post" button behind `useAuth().canCreateThread`.
+ */
 import { getCategoryById } from "../constants/forumCategories";
 import { useParams } from "react-router-dom";
 import { getPosts } from "../services/Forumposts"
@@ -19,10 +24,12 @@ export default function ForumTopicSlug() {
     const [totalItems, setTotalItems] = useState(0);
 
 
+    // Reset back to page 1 whenever the user switches to a different category slug
     useEffect(() => {
         setPage(1);
     }, [topicSlug]);
 
+    // Fetch the current page of threads whenever the category or page number changes
     useEffect(() => {
         getPosts(topicSlug, page, 10).then((result) => {
             setPosts(result.items);

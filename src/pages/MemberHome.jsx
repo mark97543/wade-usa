@@ -1,3 +1,8 @@
+/**
+ * Authenticated member welcome hub (`/member`, wrapped in <ProtectedRoute />).
+ * Greets the signed-in rider with their PocketBase profile, avatar (or initials
+ * fallback), membership summary, and quick links into the site.
+ */
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { pb } from '../lib/pb.js'

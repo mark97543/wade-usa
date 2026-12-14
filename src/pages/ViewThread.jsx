@@ -1,3 +1,8 @@
+/**
+ * Individual forum thread detail page (`/forum/:topicSlug/:threadId`).
+ * Fetches the parent thread plus paginated replies (20 per page) with expanded
+ * `auther` user records via `getThreadAndPosts()`.
+ */
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -16,10 +21,12 @@ export default function ViewThread() {
     const navigate = useNavigate();
     const category = thread ? getCategoryById(thread.category) : null;
 
+    // Reset reply pagination to page 1 when navigating to a different thread
     useEffect(() => {
         setPage(1);
     }, [threadId]);
 
+    // Load parent thread + current page of replies (both with `expand: 'auther'`)
     useEffect(() => {
         async function loadThread() {
             const result = await getThreadAndPosts(threadId, page, 20);

@@ -1,3 +1,8 @@
+/**
+ * Rides directory (`/rides`) — work in progress.
+ * Displays the entry point to create a ride (for approved riders) and will
+ * host the searchable, state-filtered route card grid.
+ */
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 

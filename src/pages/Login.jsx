@@ -1,3 +1,8 @@
+/**
+ * Sign-in page (`/login`).
+ * Triggers PocketBase's Google OAuth2 popup flow via AuthContext and offers
+ * new visitors a direct path to `/beta-request` for the Founding 100 beta.
+ */
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo.jsx'

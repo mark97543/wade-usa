@@ -1,7 +1,24 @@
-// Functions for the Forum section of site
+/**
+ * PocketBase data service for the Forum (`forum_threads` and `forum_replies`).
+ *
+ * Schema references:
+ *  - src/collections/forum_thread.md
+ *  - src/collections/forum_replies.md
+ *
+ * NOTE: The user relation column on both forum collections is spelled `auther`
+ * in PocketBase. All `expand` and create payloads must match that exact key.
+ */
 import { pb } from '../lib/pb'
 
-// Get the Posts from the collection
+/**
+ * Fetch a paginated list of forum threads, optionally filtered by category slug.
+ * Pinned threads sort first, followed by newest created.
+ *
+ * @param {string} [forum_category] - Category slug (e.g. 'campfire'), or empty for all
+ * @param {number} [page=1] - 1-based page number
+ * @param {number} [perPage=10] - Threads per page
+ * @returns {Promise<{ items: Array, page: number, totalPages: number, totalItems: number }>}
+ */
 export async function getPosts(forum_category, page = 1, perPage = 10) {
     try {
         const result = await pb.collection('forum_threads').getList(page, perPage, {
@@ -17,7 +34,15 @@ export async function getPosts(forum_category, page = 1, perPage = 10) {
     }
 }
 
-// Creat a new Thread
+/**
+ * Create a new top-level forum thread authored by the currently signed-in rider.
+ * Requires an approved, non-banned user with a non-empty `username` per PocketBase rules.
+ *
+ * @param {string} category - Category slug matching `forum_threads.category`
+ * @param {string} title - Thread headline (3–150 chars)
+ * @param {string} body - Main thread body (up to 10,000 chars)
+ * @returns {Promise<object | Array>} Created thread record (or [] on error)
+ */
 export async function createThread(category, title, body) {
     try {
         const record = await pb.collection('forum_threads').create({
@@ -33,7 +58,15 @@ export async function createThread(category, title, body) {
     }
 }
 
-//Pull Thread and associated posts (paginated replies)
+/**
+ * Fetch a single thread and one page of its replies in parallel, expanding `auther`
+ * on both so the UI can display rider usernames without extra queries.
+ *
+ * @param {string} threadId - PocketBase record ID of the parent thread
+ * @param {number} [page=1] - 1-based reply page number
+ * @param {number} [perPage=20] - Replies per page
+ * @returns {Promise<{ thread: object | null, posts: Array, page: number, totalPages: number, totalItems: number }>}
+ */
 export async function getThreadAndPosts(threadId, page = 1, perPage = 20) {
     try {
         const [thread, replies] = await Promise.all([
@@ -57,7 +90,12 @@ export async function getThreadAndPosts(threadId, page = 1, perPage = 20) {
     }
 }
 
-//Post a Reply
+/**
+ * Post a new reply to an unlocked forum thread.
+ *
+ * @param {{ body: string, thread: string }} payload - Reply text and parent thread ID
+ * @returns {Promise<object | Array>} Created reply record (or [] on error)
+ */
 export async function postReply({ body, thread }) {
     try {
         const record = await pb.collection('forum_replies').create({

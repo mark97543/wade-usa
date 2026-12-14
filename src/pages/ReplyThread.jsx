@@ -1,3 +1,8 @@
+/**
+ * Thread reply composer (`/reply-thread/:topicSlug/:threadId`).
+ * Loads the parent thread for context, submits a new `forum_replies` record
+ * via `postReply()`, and returns to the previous thread view.
+ */
 import { useParams } from "react-router-dom";
 import { getThreadAndPosts } from "../services/Forumposts";
 import { useState, useEffect } from "react";

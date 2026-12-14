@@ -1,3 +1,8 @@
+/**
+ * Shared application shell rendered around every route via React Router's <Outlet />.
+ * Owns the sticky navigation header, Sign In / Sign Out controls, footer,
+ * and persistent Dark ("Night Ride") / Light ("Daylight") theme toggle.
+ */
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import BrandLogo from './BrandLogo.jsx'
