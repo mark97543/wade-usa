@@ -64,3 +64,28 @@ export async function createRide(
     const record = await pb.collection('rides').create(formData)
     return record
 }
+
+
+
+/**
+ * Fetch a paginated list of rides (newest first) with the `user` relation expanded
+ * so cards can display each rider's username.
+ * PocketBase List API rules (`public = true || user = @request.auth.id`) enforce
+ * private route visibility automatically on the server.
+ *
+ * @param {number} [page=1] - 1-based page number
+ * @param {number} [perPage=9] - Rides per page (multiples of 3 fill the 3-column grid evenly)
+ * @returns {Promise<{ items: Array, page: number, totalPages: number, totalItems: number }>}
+ */
+export async function getRides(page = 1, perPage = 9) {
+    try {
+        const result = await pb.collection('rides').getList(page, perPage, {
+            sort: '-created',
+            expand: 'user',
+        })
+        return result
+    } catch (error) {
+        console.error('Error fetching rides:', error)
+        return { items: [], page: 1, totalPages: 1, totalItems: 0 }
+    }
+}

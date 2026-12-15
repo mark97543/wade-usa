@@ -295,33 +295,16 @@ export default function CreateRideSlug() {
                     )}
                 </div>
 
-                <div className="field">
-                    <div className="field-header">
-                        <label className="label" htmlFor="rideDistance">
-                            Total Distance (miles)
-                        </label>
-                        {distanceSource && (
-                            <span className="field-counter">
-                                {distanceSource === 'track'
-                                    ? 'Auto-calculated from GPX track'
-                                    : 'Straight-line estimate — adjust if needed'}
-                            </span>
-                        )}
+                {Number(distance) > 0 && (
+                    <div className="stat-block">
+                        <span className="stat-label">
+                            Calculated Distance ({distanceSource === 'track' ? 'GPX Track' : 'Waypoints Estimate'})
+                        </span>
+                        <span className="stat-value">
+                            {distance} <span className="text-accent">MI</span>
+                        </span>
                     </div>
-                    <input
-                        className="input mono"
-                        type="number"
-                        id="rideDistance"
-                        min="0"
-                        step="0.1"
-                        placeholder="e.g. 184.5 (auto-fills from GPX)"
-                        value={distance}
-                        onChange={(e) => {
-                            setDistance(e.target.value)
-                            setDistanceSource('')
-                        }}
-                    />
-                </div>
+                )}
 
                 <div className="field">
                     <label className="label" htmlFor="rideBody">

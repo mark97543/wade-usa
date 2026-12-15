@@ -1,5 +1,17 @@
+Doing
+1. Need to filter the routes (Distance, Location, Private)
+2. Need a Search to search both title and body
+3. Need to add Slug for rides. 
+4. Need to edit slug in the edit ride page.
+
+
+
+TODO
 1. DM Messeging System 
 2. Chatbox (Maybe)
 3. Ride Badges
 4. User Privacy Policy to take out of beta. 
-5. Member edit ride in there home page only if they own the ride.(We will have public and Private Garage) 
+5. Member Page: Remove const adds replace with contributions to the site
+6. Member Pags: Remove Rider Hub with a badges. (We will design Founding Members First 100)
+7. Rides Page: we should have total miles planned... 
+8. About Page needs to Remove Phases of the project as the forum will handle that. 
