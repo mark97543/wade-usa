@@ -31,9 +31,26 @@ export default function Rides() {
         loadRides();
     }, [page]);
 
+    // Total planned miles 
+    const [totalMiles, setTotalMiles] = useState(0);
+
+    useEffect(() => {
+        async function loadTotalMiles() {
+            const rows = await pb.collection('rides').getFullList({
+                filter: 'public = true',
+                fields: 'distance',
+            });
+            const total = Math.round(
+                rows.reduce((sum, r) => sum + (Number(r.distance) || 0), 0),
+            );
+            setTotalMiles(total);
+        }
+        loadTotalMiles();
+    }, []);
+
     return (
         <div className="stack">
-            {/* Hero header with total count badge and Create Ride CTA */}
+            {/* Hero header with Create Ride CTA */}
             <section className="hero-panel">
                 <div className="forum-hero-inner">
                     <div className="hero-content">
@@ -47,20 +64,37 @@ export default function Rides() {
                         </p>
                     </div>
 
-                    <div className="row">
-                        <span className="badge badge-muted">
-                            {totalItems} {totalItems === 1 ? 'Ride' : 'Rides'}
+                    {canCreateThread && (
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => navigate('/create-ride-slug')}
+                        >
+                            Create Ride
+                        </button>
+                    )}
+                </div>
+            </section>
+
+            {/* Telemetry summary strip (total public routes & combined miles) */}
+            <section className="grid-2" aria-label="Rides summary">
+                <div className="stat-block">
+                    <span className="stat-label">Public Routes</span>
+                    <span className="stat-value">
+                        {totalItems.toLocaleString()}{' '}
+                        <span className="text-accent">
+                            {totalItems === 1 ? 'Ride' : 'Rides'}
                         </span>
-                        {canCreateThread && (
-                            <button
-                                type="button"
-                                className="btn btn-primary"
-                                onClick={() => navigate('/create-ride-slug')}
-                            >
-                                Create Ride
-                            </button>
-                        )}
-                    </div>
+                    </span>
+                </div>
+                <div className="stat-block">
+                    <span className="stat-label">Total Mapped Distance</span>
+                    <span className="stat-value">
+                        {totalMiles.toLocaleString()}{' '}
+                        <span className="text-accent">
+                            {totalMiles === 1 ? 'Mile' : 'Miles'}
+                        </span>
+                    </span>
                 </div>
             </section>
 

@@ -13,5 +13,4 @@ TODO
 4. User Privacy Policy to take out of beta. 
 5. Member Page: Remove const adds replace with contributions to the site
 6. Member Pags: Remove Rider Hub with a badges. (We will design Founding Members First 100)
-7. Rides Page: we should have total miles planned... 
-8. About Page needs to Remove Phases of the project as the forum will handle that. 
+7. About Page needs to Remove Phases of the project as the forum will handle that. 
