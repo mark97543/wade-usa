@@ -108,7 +108,7 @@ export default function Rides() {
                     {rides.map((ride) => (
                         <article key={ride.id} className="ride-card">
                             {/* 16:9 road-atlas thumbnail with frosted status & mileage overlays */}
-                            <div className="ride-card-media">
+                            <div className="ride-card-media" style={{ cursor: 'pointer' }} onClick={() => navigate(`/rides/${ride.id}`)}>
                                 {ride.thumbnail ? (
                                     <img
                                         src={pb.files.getURL(ride, ride.thumbnail)}

@@ -89,3 +89,19 @@ export async function getRides(page = 1, perPage = 9) {
         return { items: [], page: 1, totalPages: 1, totalItems: 0 }
     }
 }
+
+/**
+ * Fetch a single ride by its unique ID (used for the detail page).
+ * This is not public; users must be authenticated to view ride details.
+ *
+ * @param {string} id - Ride record ID
+ * @returns {Promise<object>} Single ride record with all fields and expanded relations
+ * @throws {ClientResponseError} If the ride is not found or user is unauthorized
+ */
+export async function getRideById(id) {
+    // Pass id, expand user
+    const result = await pb.collection('rides').getOne(id, {
+        expand: 'user',
+    })
+    return result
+}
