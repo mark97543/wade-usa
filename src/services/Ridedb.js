@@ -175,3 +175,33 @@ export async function updateRide(
 export async function deleteRide(id) {
     return await pb.collection('rides').delete(id)
 }
+
+/**
+ * Fetch all rides (both public and private) created by a specific rider,
+ * along with total route count and summed miles for their MemberHome garage.
+ *
+ * @param {string} userId - PocketBase `users` record ID
+ * @returns {Promise<{ rides: Array, totalRides: number, totalMiles: number }>}
+ */
+export async function getUserRides(userId) {
+    if (!userId) {
+        return { rides: [], totalRides: 0, totalMiles: 0 }
+    }
+    try {
+        const rides = await pb.collection('rides').getFullList({
+            filter: pb.filter('user = {:uid}', { uid: userId }),
+            sort: '-created',
+        })
+        const totalMiles = Math.round(
+            rides.reduce((sum, r) => sum + (Number(r.distance) || 0), 0),
+        )
+        return {
+            rides,
+            totalRides: rides.length,
+            totalMiles,
+        }
+    } catch (error) {
+        console.error('Error fetching user rides:', error)
+        return { rides: [], totalRides: 0, totalMiles: 0 }
+    }
+}

@@ -86,7 +86,6 @@ export default function CreateRideSlug() {
             } else {
                 setDistanceSource('')
             }
-            console.log('Parsed Stops: ', parsedStops, 'Track points:', track.length, 'Miles:', calcMiles)
 
             if (parsedStops.length > 0 || track.length > 0) {
                 setGeneratingThumb(true)

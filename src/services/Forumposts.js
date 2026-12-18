@@ -109,3 +109,38 @@ export async function postReply({ body, thread }) {
         return [];
     }
 }
+
+/**
+ * Fetch a member's forum contribution summary (total counts + recent threads/replies)
+ * for display on MemberHome.
+ *
+ * @param {string} userId - PocketBase `users` record ID
+ * @returns {Promise<{ threadCount: number, replyCount: number, recentThreads: Array, recentReplies: Array }>}
+ */
+export async function getUserForumActivity(userId) {
+    if (!userId) {
+        return { threadCount: 0, replyCount: 0, recentThreads: [], recentReplies: [] };
+    }
+    try {
+        const [threadsRes, repliesRes] = await Promise.all([
+            pb.collection('forum_threads').getList(1, 5, {
+                filter: pb.filter('auther = {:uid}', { uid: userId }),
+                sort: '-created',
+            }),
+            pb.collection('forum_replies').getList(1, 5, {
+                filter: pb.filter('auther = {:uid}', { uid: userId }),
+                sort: '-created',
+                expand: 'thread',
+            }),
+        ]);
+        return {
+            threadCount: threadsRes.totalItems,
+            replyCount: repliesRes.totalItems,
+            recentThreads: threadsRes.items,
+            recentReplies: repliesRes.items,
+        };
+    } catch (error) {
+        console.error('Error fetching user forum activity:', error);
+        return { threadCount: 0, replyCount: 0, recentThreads: [], recentReplies: [] };
+    }
+}

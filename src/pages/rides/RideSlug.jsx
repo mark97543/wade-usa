@@ -38,8 +38,6 @@ export default function RideSlug() {
         )
     }
 
-    console.log(ride)
-
     return (
         <div className="stack ride-detail-shell">
             {/* Top navigation & primary route actions */}

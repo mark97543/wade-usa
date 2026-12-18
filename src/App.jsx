@@ -36,23 +36,20 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route path="beta-request" element={<BetaRequest />} />
 
-        {/* Forum routes (public read; posting gated via PocketBase API rules + UI permissions) */}
+        {/* Public Forum & Rides browsing */}
         <Route path="forum" element={<Forum />} />
         <Route path="forum/:topicSlug" element={<ForumTopicSlug />} />
         <Route path="forum/:topicSlug/:threadId" element={<ViewThread />} />
-        {/* NOTE: Move add-thread / reply-thread / create-ride-slug inside <ProtectedRoute /> to block direct URL visits when signed out */}
-        <Route path="add-thread/:topicSlug" element={<AddThread />} />
-        <Route path="reply-thread/:topicSlug/:threadId" element={<ReplyThread />} />
-
-        {/* Rides routes */}
         <Route path="rides" element={<Rides />} />
-        <Route path="create-ride-slug" element={<CreateRideSlug />} />
         <Route path="rides/:rideSlug" element={<RideSlug />} />
-        <Route path="edit-ride-slug/:rideSlug" element={<EditRideSlug />} />
 
-        {/* Authenticated-only routes */}
+        {/* Authenticated-only routes (redirects signed-out visitors to /login) */}
         <Route element={<ProtectedRoute />}>
           <Route path="member" element={<MemberHome />} />
+          <Route path="add-thread/:topicSlug" element={<AddThread />} />
+          <Route path="reply-thread/:topicSlug/:threadId" element={<ReplyThread />} />
+          <Route path="create-ride-slug" element={<CreateRideSlug />} />
+          <Route path="edit-ride-slug/:rideSlug" element={<EditRideSlug />} />
         </Route>
 
         {/* Catch-all 404 */}
