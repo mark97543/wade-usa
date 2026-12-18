@@ -15,9 +15,23 @@ import MarkdownBody from '../../components/MarkdownBody.jsx';
 
 export default function RideSlug() {
     const [ride, setRide] = useState(null);
+    const [copiedIdx, setCopiedIdx] = useState(null);
     const { rideSlug: id } = useParams();
     const { user, canCreateThread } = useAuth();
     const navigate = useNavigate();
+
+    const handleCopyCoords = async (lat, lng, idx) => {
+        const text = `${lat}, ${lng}`;
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopiedIdx(idx);
+            setTimeout(() => {
+                setCopiedIdx((current) => (current === idx ? null : current));
+            }, 1500);
+        } catch (err) {
+            console.error('Could not copy coordinates:', err);
+        }
+    };
 
     // Load ride record + expanded author profile whenever the URL record ID changes
     useEffect(() => {
@@ -220,7 +234,7 @@ export default function RideSlug() {
                     <div className="card-header" style={{ marginBottom: 0 }}>
                         <h2 className="card-title">Stops &amp; Waypoints</h2>
                         <span className="badge badge-info">
-                            Tap Coordinates to Navigate
+                            Click Coords to Copy
                         </span>
                     </div>
 
@@ -230,8 +244,8 @@ export default function RideSlug() {
                                 <tr>
                                     <th>#</th>
                                     <th>Stop</th>
-                                    <th>Type</th>
-                                    <th>Coordinates (Navigate)</th>
+                                    <th>Coordinates</th>
+                                    <th>Navigate</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -242,26 +256,57 @@ export default function RideSlug() {
                                         </td>
                                         <td className="ride-table-stop">{stop.name}</td>
                                         <td>
-                                            <span
-                                                className={
-                                                    stop.kind === 'stop'
-                                                        ? 'badge badge-accent'
-                                                        : 'badge badge-muted'
-                                                }
+                                            <button
+                                                type="button"
+                                                className={`coord-copy-btn${copiedIdx === idx ? ' copied' : ''}`}
+                                                title="Copy coordinates to clipboard"
+                                                onClick={() => handleCopyCoords(stop.lat, stop.lng, idx)}
                                             >
-                                                {stop.kind}
-                                            </span>
+                                                <span>
+                                                    {copiedIdx === idx
+                                                        ? 'Copied!'
+                                                        : `${stop.lat}, ${stop.lng}`}
+                                                </span>
+                                                {copiedIdx === idx ? (
+                                                    <svg
+                                                        width="14"
+                                                        height="14"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="2.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <polyline points="20 6 9 17 4 12" />
+                                                    </svg>
+                                                ) : (
+                                                    <svg
+                                                        width="14"
+                                                        height="14"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="2"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                                    </svg>
+                                                )}
+                                            </button>
                                         </td>
                                         <td>
                                             <a
-                                                className="ride-nav-link"
+                                                className="ride-maps-btn"
                                                 href={`https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                             >
-                                                <span>
-                                                    {stop.lat}, {stop.lng}
-                                                </span>
+                                                <span>Google Maps</span>
                                                 <span aria-hidden="true">&#8599;</span>
                                             </a>
                                         </td>

@@ -1,7 +1,7 @@
 Doing
 1. Need to filter the routes (Distance, Location, Private)
 2. Need a Search to search both title and body
-
+3. Clean up table make the coordinates a copy and paste thing while next to it link to google from current location
 
 
 
@@ -10,3 +10,6 @@ FUTURE TODO
 2. Chatbox (Maybe)
 3. Ride Badges
 4. User Privacy Policy to take out of beta. 
+5. AAR (After Action Reviews) on Rides
+6. Add Points for rides and notes. 
+
