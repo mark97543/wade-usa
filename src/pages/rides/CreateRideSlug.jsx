@@ -306,9 +306,14 @@ export default function CreateRideSlug() {
                 )}
 
                 <div className="field">
-                    <label className="label" htmlFor="rideBody">
-                        Route Description
-                    </label>
+                    <div className="field-header">
+                        <label className="label" htmlFor="rideBody">
+                            Route Description
+                        </label>
+                        <span className="field-counter">
+                            Markdown supported (**bold**, - bullets)
+                        </span>
+                    </div>
                     <textarea
                         className="input textarea"
                         id="rideBody"

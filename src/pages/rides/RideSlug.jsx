@@ -10,6 +10,7 @@ import { useParams } from 'react-router-dom';
 import { pb } from '../../lib/pb';
 import { useAuth } from "../../hooks/useAuth";
 import { useNavigate } from 'react-router-dom';
+import MarkdownBody from '../../components/MarkdownBody.jsx';
 
 
 export default function RideSlug() {
@@ -205,13 +206,11 @@ export default function RideSlug() {
                 </div>
             </section>
 
-            {/* Route notes / description */}
+            {/* Route notes / description (Markdown-enabled) */}
             {ride.body && (
                 <section className="card stack-sm">
                     <h2 className="card-title">Route Description</h2>
-                    <p className="thread-body" style={{ borderTop: 0, paddingTop: 0 }}>
-                        {ride.body}
-                    </p>
+                    <MarkdownBody>{ride.body}</MarkdownBody>
                 </section>
             )}
 

@@ -9,6 +9,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { getThreadAndPosts } from "../../services/Forumposts";
 import { useParams } from "react-router-dom";
 import { getCategoryById } from "../../constants/forumCategories";
+import MarkdownBody from "../../components/MarkdownBody.jsx";
 
 export default function ViewThread() {
     const { threadId } = useParams();
@@ -96,7 +97,9 @@ export default function ViewThread() {
                             </>
                         )}
                     </div>
-                    <p className="thread-body">{thread.body}</p>
+                    <div className="thread-body">
+                        <MarkdownBody>{thread.body}</MarkdownBody>
+                    </div>
                 </div>
             </article>
 
@@ -129,7 +132,9 @@ export default function ViewThread() {
                                         })}
                                     </time>
                                 </div>
-                                <p className="reply-body">{post.body}</p>
+                                <div className="reply-body">
+                                    <MarkdownBody>{post.body}</MarkdownBody>
+                                </div>
                             </article>
                         ))}
                     </div>
