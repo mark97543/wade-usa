@@ -23,6 +23,7 @@ import ReplyThread from './pages/forum/ReplyThread.jsx'
 import Rides from './pages/rides/Rides.jsx'
 import CreateRideSlug from './pages/rides/CreateRideSlug.jsx'
 import RideSlug from './pages/rides/RideSlug.jsx'
+import EditRideSlug from './pages/rides/EditRideSlug.jsx'
 import './App.css'
 
 export default function App() {
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="rides" element={<Rides />} />
         <Route path="create-ride-slug" element={<CreateRideSlug />} />
         <Route path="rides/:rideSlug" element={<RideSlug />} />
+        <Route path="edit-ride-slug/:rideSlug" element={<EditRideSlug />} />
 
         {/* Authenticated-only routes */}
         <Route element={<ProtectedRoute />}>

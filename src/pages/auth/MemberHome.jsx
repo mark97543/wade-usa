@@ -75,9 +75,8 @@ export default function MemberHome() {
                 Welcome, <span className="text-accent">{displayName}.</span>
               </h1>
               <p className="text-muted" style={{ maxWidth: '54ch', margin: 0 }}>
-                Glad to have you on board. Your rider account is live and ready
-                for Phase 1&mdash;more roads, stories, and forum features are
-                rolling out next.
+                Glad to have you on board. Track your forum activity, shared
+                routes, and personal garage right from here.
               </p>
               <div className="row" style={{ marginTop: '0.35rem' }}>
                 {user?.email && (
@@ -102,66 +101,76 @@ export default function MemberHome() {
         </div>
       </section>
 
-      <section className="grid-3" aria-label="Account summary">
-        <div className="stat-block">
-          <span className="stat-label">Rider Status</span>
-          <span className="stat-value">Active Member</span>
-        </div>
-        <div className="stat-block">
-          <span className="stat-label">Sign-In Method</span>
-          <span className="stat-value">Google OAuth2</span>
-        </div>
-        <div className="stat-block">
-          <span className="stat-label">Cost &amp; Ads</span>
-          <span className="stat-value">$0 &bull; 0 Ads</span>
-        </div>
-      </section>
-
       <section className="stack-sm">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <h2 className="section-title" style={{ margin: 0 }}>
-            Your Rider Hub
+            Your Contributions
           </h2>
-          <span className="badge badge-accent roman-numeral">Phase I</span>
         </div>
 
-        <div className="grid-3">
+        <div className="grid-2">
+          {/* Forum Contributions: ready for PocketBase forum_threads & forum_replies queries */}
           <article className="card stack-sm">
             <div className="card-header">
-              <h3 className="card-title">Rider Forum</h3>
-              <span className="badge badge-info">Next Up</span>
-            </div>
-            <p className="text-muted">
-              Swap stories, weigh in on site updates, and connect with other
-              riders once the forum opens.
-            </p>
-          </article>
-
-          <article className="card stack-sm">
-            <div className="card-header">
-              <h3 className="card-title">Moto Trips &amp; GPX</h3>
-              <span className="badge badge-muted">Phase II</span>
-            </div>
-            <p className="text-muted">
-              Save routes, fuel stops, and post-trip notes built to read cleanly
-              from your phone.
-            </p>
-          </article>
-
-          <article className="card card-interactive stack-sm">
-            <div className="card-header">
-              <h3 className="card-title">About &amp; Rules</h3>
-              <span className="badge badge-success">Live</span>
-            </div>
-            <p className="text-muted">
-              Meet Solo, see what&apos;s on the Phase 1 checklist, and check out
-              the ground rules.
-            </p>
-            <div>
-              <Link to="/about" className="btn btn-secondary">
-                Read About Page
+              <h3 className="card-title">Forum Contributions</h3>
+              <Link to="/forum" className="btn btn-secondary btn-header">
+                Open Forum
               </Link>
             </div>
+
+            <div className="grid-2">
+              <div className="stat-block">
+                <span className="stat-label">Threads Started</span>
+                <span className="stat-value">
+                  {/* TODO: Wire count from forum_threads where auther = user.id */}
+                  &mdash;
+                </span>
+              </div>
+              <div className="stat-block">
+                <span className="stat-label">Replies Posted</span>
+                <span className="stat-value">
+                  {/* TODO: Wire count from forum_replies where auther = user.id */}
+                  &mdash;
+                </span>
+              </div>
+            </div>
+
+            {/* TODO: Map recent user threads/replies here */}
+            <p className="text-muted" style={{ fontSize: '0.88rem', margin: 0 }}>
+              Your threads and forum replies will appear here.
+            </p>
+          </article>
+
+          {/* Ride Contributions: ready for PocketBase rides queries (public + private) */}
+          <article className="card stack-sm">
+            <div className="card-header">
+              <h3 className="card-title">Ride Contributions</h3>
+              <Link to="/create-ride-slug" className="btn btn-primary btn-header">
+                Share a Ride
+              </Link>
+            </div>
+
+            <div className="grid-2">
+              <div className="stat-block">
+                <span className="stat-label">Routes Logged</span>
+                <span className="stat-value">
+                  {/* TODO: Wire count from rides where user = user.id */}
+                  &mdash;
+                </span>
+              </div>
+              <div className="stat-block">
+                <span className="stat-label">Miles Mapped</span>
+                <span className="stat-value">
+                  {/* TODO: Wire summed distance from rides where user = user.id */}
+                  &mdash;
+                </span>
+              </div>
+            </div>
+
+            {/* TODO: Map user's public & private rides here */}
+            <p className="text-muted" style={{ fontSize: '0.88rem', margin: 0 }}>
+              Your shared and private routes will appear here.
+            </p>
           </article>
         </div>
       </section>

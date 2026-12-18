@@ -1,8 +1,10 @@
 /**
  * About page (`/about`).
  * Introduces Iter Viae and Solo, outlines community Ground Rules (free, 0 ads,
- * no spam, zero bullying, all two wheels welcome), and tracks Phase 1 progress.
+ * no spam, zero bullying, all two wheels welcome), and directs riders to the Forum for updates.
  */
+import { Link } from 'react-router-dom'
+
 export default function About() {
   return (
     <div className="stack">
@@ -106,58 +108,26 @@ export default function About() {
         </article>
       </section>
 
-      <section className="card stack">
-        <div className="stack-sm">
-          <div className="card-header" style={{ marginBottom: 0 }}>
-            <h2 className="card-title">Phase 1: Getting Off the Ground</h2>
-            <span className="badge badge-info">Active</span>
-          </div>
+      <section className="cta-banner">
+        <div className="stack-sm" style={{ gap: '0.25rem' }}>
+          <span className="eyebrow">● Site Updates &amp; Feedback</span>
+          <h2 className="card-title">Follow What&apos;s Rolling Out Next</h2>
           <p className="text-muted">
-            Right now we&apos;re just getting the lights on, so not many people
-            will see this at first. Phase 2 opens up the forum so we can talk
-            updates and gather your feedback.
+            All build updates, new features, and bug reports live in the
+            Forum&mdash;drop by anytime to see what&apos;s new or pitch an idea.
           </p>
         </div>
-
-        <ul className="info-list">
-          <li className="info-list-item">
-            <span className="info-list-marker">LIVE</span>
-            <div>
-              <strong>Public Front-End Entry Point</strong>
-              <p className="text-muted">
-                Stand the site up cleanly without anything catching fire.
-              </p>
-            </div>
-          </li>
-          <li className="info-list-item">
-            <span className="info-list-marker">LIVE</span>
-            <div>
-              <strong>Google Sign-In &amp; Member Home</strong>
-              <p className="text-muted">
-                One-click Google OAuth2 sign-in with your own member welcome
-                page&mdash;keeping security tight without forcing you to
-                memorize password #47.
-              </p>
-            </div>
-          </li>
-          <li className="info-list-item">
-            <span className="info-list-marker">NEXT</span>
-            <div>
-              <strong>Forum Page</strong>
-              <p className="text-muted">
-                Open up a space for ride talk, site updates, and feedback.
-              </p>
-            </div>
-          </li>
-        </ul>
-
-        <aside className="callout">
-          <strong>Side note on the URL:</strong> I&apos;m launching this on my
-          personal domain first, so don&apos;t judge the domain choice lol. If
-          enough riders actually start using it, I&apos;ll migrate it to its own
-          permanent home.
-        </aside>
+        <Link to="/forum" className="btn btn-primary">
+          Visit the Forum
+        </Link>
       </section>
+
+      <aside className="callout">
+        <strong>Side note on the URL:</strong> I&apos;m launching this on my
+        personal domain first, so don&apos;t judge the domain choice lol. If
+        enough riders actually start using it, I&apos;ll migrate it to its own
+        permanent home.
+      </aside>
     </div>
   )
 }

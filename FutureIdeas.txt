@@ -1,8 +1,7 @@
 Doing
 1. Need to filter the routes (Distance, Location, Private)
 2. Need a Search to search both title and body
-3. Need to add Slug for rides. 
-4. Need to edit slug in the edit ride page.
+
 
 
 

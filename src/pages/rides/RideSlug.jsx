@@ -9,12 +9,14 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { pb } from '../../lib/pb';
 import { useAuth } from "../../hooks/useAuth";
+import { useNavigate } from 'react-router-dom';
 
 
 export default function RideSlug() {
     const [ride, setRide] = useState(null);
     const { rideSlug: id } = useParams();
     const { user, canCreateThread } = useAuth();
+    const navigate = useNavigate();
 
     // Load ride record + expanded author profile whenever the URL record ID changes
     useEffect(() => {
@@ -52,7 +54,7 @@ export default function RideSlug() {
 
                 <div className="row">
                     {canCreateThread && user?.id === ride.user && (
-                        <button type="button" className="btn btn-secondary">
+                        <button type="button" className="btn btn-secondary" onClick={() => navigate(`/edit-ride-slug/${id}`)}>
                             Edit Ride
                         </button>
                     )}

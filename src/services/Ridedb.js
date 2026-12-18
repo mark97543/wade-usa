@@ -105,3 +105,73 @@ export async function getRideById(id) {
     })
     return result
 }
+
+/**
+ * Update an existing ride record via FormData.
+ * Only replaces `gpx_file`, `thumbnail`, `stops`, and `distance` when a new GPX file
+ * is uploaded, preserving existing files and route data during text/state/visibility edits.
+ *
+ * @param {string} id - PocketBase ride record ID
+ * @param {{
+ *   name: string,
+ *   body?: string,
+ *   states?: string[],
+ *   isPublic?: boolean,
+ *   gpxFile?: File | null,
+ *   stops?: Array,
+ *   thumbnail?: File | null,
+ *   distance?: number | string
+ * }} updates
+ * @returns {Promise<object>} Updated PocketBase ride record
+ */
+export async function updateRide(
+    id,
+    {
+        name,
+        body = '',
+        states = [],
+        isPublic = true,
+        gpxFile = null,
+        stops = [],
+        thumbnail = null,
+        distance = 0,
+    },
+) {
+    const formData = new FormData()
+    formData.append('name', name.trim())
+    formData.append('body', body)
+    formData.append('public', String(Boolean(isPublic)))
+
+    // In PocketBase FormData, an empty string clears a multi-select; otherwise append each value
+    if (states.length === 0) {
+        formData.append('states', '')
+    } else {
+        states.forEach((st) => {
+            formData.append('states', st)
+        })
+    }
+
+    // Only overwrite route files & parsed GPX metrics when the rider uploads a replacement GPX
+    if (gpxFile) {
+        formData.append('gpx_file', gpxFile)
+        formData.append('stops', JSON.stringify(stops))
+        formData.append('distance', String(Number(distance) || 0))
+        if (thumbnail) {
+            formData.append('thumbnail', thumbnail)
+        }
+    }
+
+    const record = await pb.collection('rides').update(id, formData)
+    return record
+}
+
+/**
+ * Permanently delete a ride record (and its attached GPX/thumbnail files) by ID.
+ * PocketBase Delete API rules enforce owner-only deletion on the server.
+ *
+ * @param {string} id - PocketBase ride record ID
+ * @returns {Promise<boolean>}
+ */
+export async function deleteRide(id) {
+    return await pb.collection('rides').delete(id)
+}
