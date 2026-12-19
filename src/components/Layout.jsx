@@ -122,6 +122,7 @@ export default function Layout() {
           <span className="mono">ITER VIAE // MMXXVI</span>
           <span>
             Free to use &bull; Rider-built &bull; Two wheels is two wheels &bull;{' '}
+            <Link to="/policy">Site Policy</Link> &bull;{' '}
             <Link to="/privacy">Privacy Policy</Link>
           </span>
         </div>

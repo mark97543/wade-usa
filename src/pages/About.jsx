@@ -108,6 +108,17 @@ export default function About() {
                 </span>
               </div>
             </li>
+            <li className="info-list-item">
+              <span className="info-list-marker">06</span>
+              <div>
+                <strong>Members-only rider handles.</strong>{' '}
+                <span className="text-muted">
+                  Logged-out visitors and web scrapers only see{' '}
+                  <code>@Rider</code> on posts, routes, and POIs&mdash;actual
+                  rider handles unlock exclusively for signed-in members.
+                </span>
+              </div>
+            </li>
           </ul>
         </article>
       </section>

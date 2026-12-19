@@ -54,11 +54,14 @@ export default function Privacy() {
             <li className="info-list-item">
               <span className="info-list-marker">02</span>
               <div>
-                <strong>Rider Profile &amp; Beta Requests:</strong>{' '}
+                <strong>Members-Only Rider Handles:</strong>{' '}
                 <span className="text-muted">
-                  We store the public rider handle (<code>username</code>) you
-                  choose, as well as the email address and optional intro note you
-                  submit if you request beta access.
+                  We store the rider handle (<code>username</code>) you choose,
+                  plus the email and optional intro note submitted via the Beta
+                  Request form. As a built-in privacy perk, your rider handle is{' '}
+                  <strong>only visible to signed-in members</strong>—logged-out
+                  visitors and web crawlers only see <code>@Rider</code> on
+                  posts, routes, POIs, and AARs.
                 </span>
               </div>
             </li>
@@ -182,8 +185,8 @@ export default function Privacy() {
         <Link to="/" className="btn btn-secondary">
           &larr; Back to Home
         </Link>
-        <Link to="/about" className="btn btn-ghost">
-          Read About Iter Viae &rarr;
+        <Link to="/policy" className="btn btn-ghost">
+          Read Site Policy &rarr;
         </Link>
       </div>
     </div>

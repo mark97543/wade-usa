@@ -50,9 +50,10 @@ export default function Login() {
           Roll Into Iter Viae
         </h1>
 
-        <p className="text-muted" style={{ maxWidth: '40ch', margin: 0 }}>
-          Sign in with your Google account&mdash;no new passwords to remember,
-          free to use, and no ad trackers.
+        <p className="text-muted" style={{ maxWidth: '42ch', margin: 0 }}>
+          Sign in with Google to unlock member rider handles (hidden as{' '}
+          <code>@Rider</code> to guests &amp; scrapers), post routes, drop POIs,
+          and log peer AARs.
         </p>
 
         {error && (
@@ -113,7 +114,8 @@ export default function Login() {
         </div>
 
         <p className="text-muted" style={{ fontSize: '0.84rem', margin: 0 }}>
-          Just looking around? <Link to="/">Head back to Home</Link> &bull;{' '}
+          Just looking around? <Link to="/">Home</Link> &bull;{' '}
+          <Link to="/policy">Site Policy</Link> &bull;{' '}
           <Link to="/privacy">Privacy Policy</Link>
         </p>
       </div>
