@@ -141,6 +141,21 @@ export default function Policy() {
             </strong>
           </p>
         </div>
+
+        <hr style={{ border: 0, borderTop: '1px solid var(--border-subtle)', margin: 0 }} />
+
+        <div className="stack-sm">
+          <span className="section-label">6. No Storage Guarantee (Keep Local Backups)</span>
+          <p className="text-muted" style={{ margin: 0 }}>
+            Iter Viae is an independent, community-run hobby platform provided
+            &ldquo;as-is.&rdquo; While we run regular server backups and do our
+            best to keep everything online, we make{' '}
+            <strong>no guarantee of permanent hosting, uptime, or data storage</strong>{' '}
+            for uploaded <code>.gpx</code> files, private garage trips, POIs,
+            photos, or posts. Always keep your own local copies of any routes or
+            photos you can&apos;t afford to lose.
+          </p>
+        </div>
       </section>
 
       <div className="thread-topbar">
