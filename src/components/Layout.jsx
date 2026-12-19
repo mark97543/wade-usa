@@ -121,7 +121,7 @@ export default function Layout() {
         <div className="app-footer-inner">
           <span className="mono">ITER VIAE // MMXXVI</span>
           <span>
-            Free forever &bull; 0 ads &bull; Two wheels is two wheels &bull;{' '}
+            Free to use &bull; Rider-built &bull; Two wheels is two wheels &bull;{' '}
             <Link to="/privacy">Privacy Policy</Link>
           </span>
         </div>

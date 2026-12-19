@@ -54,12 +54,12 @@ export default function Home() {
             </div>
             <div className="crest-metrics">
               <div className="crest-metric">
-                <span className="crest-metric-val">$0</span>
-                <span className="crest-metric-lbl">Forever</span>
+                <span className="crest-metric-val">FREE</span>
+                <span className="crest-metric-lbl">To Ride</span>
               </div>
               <div className="crest-metric">
                 <span className="crest-metric-val">0</span>
-                <span className="crest-metric-lbl">Ads</span>
+                <span className="crest-metric-lbl">Trackers</span>
               </div>
               <div className="crest-metric">
                 <span className="crest-metric-val">100%</span>
@@ -149,8 +149,8 @@ export default function Home() {
           </div>
           <h2 className="card-title">Open Community</h2>
           <p className="text-muted">
-            Cruisers, sport bikes, ADV, and yes&mdash;even BMW riders. Free
-            forever, zero ads, zero drama.
+            Cruisers, sport bikes, ADV, and yes&mdash;even BMW riders. Free to
+            use, ad-free, and zero drama.
           </p>
         </article>
       </section>

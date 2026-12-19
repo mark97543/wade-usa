@@ -52,7 +52,7 @@ export default function Login() {
 
         <p className="text-muted" style={{ maxWidth: '40ch', margin: 0 }}>
           Sign in with your Google account&mdash;no new passwords to remember,
-          always free, and 0 ads.
+          free to use, and no ad trackers.
         </p>
 
         {error && (

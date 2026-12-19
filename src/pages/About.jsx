@@ -57,18 +57,22 @@ export default function About() {
             <li className="info-list-item">
               <span className="info-list-marker">01</span>
               <div>
-                <strong>Always free.</strong>{' '}
+                <strong>Free to use.</strong>{' '}
                 <span className="text-muted">
-                  This is a hobby, not a subscription trap.
+                  Built as a rider passion project, not a subscription trap. If
+                  server costs ever outgrow one guy&apos;s wallet, we&apos;ll
+                  look to voluntary rider support or relevant moto sponsors
+                  before anything else.
                 </span>
               </div>
             </li>
             <li className="info-list-item">
               <span className="info-list-marker">02</span>
               <div>
-                <strong>0 advertisements.</strong>{' '}
+                <strong>No ad clutter or spyware.</strong>{' '}
                 <span className="text-muted">
-                  No banner ads, no pop-ups, no sponsored junk&mdash;ever.
+                  No pop-up ad networks, no invasive trackers, and we&apos;ll
+                  never sell your personal data.
                 </span>
               </div>
             </li>

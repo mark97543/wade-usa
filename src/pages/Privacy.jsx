@@ -26,10 +26,10 @@ export default function Privacy() {
       </section>
 
       <aside className="callout">
-        <strong>The Short Version:</strong> Iter Viae is free forever, runs{' '}
-        <strong>0 ads</strong>, uses <strong>0 ad trackers or analytics spyware</strong>,
-        and <strong>never sells or shares</strong> your email or personal data with
-        third parties.
+        <strong>The Short Version:</strong> Iter Viae is free to use with{' '}
+        <strong>no third-party ad networks or tracking spyware</strong>, and we{' '}
+        <strong>never sell or share</strong> your email or personal data with
+        data brokers or third parties.
       </aside>
 
       <section className="card stack">
