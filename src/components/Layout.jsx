@@ -120,7 +120,10 @@ export default function Layout() {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <span className="mono">ITER VIAE // MMXXVI</span>
-          <span>Free forever &bull; 0 ads &bull; Two wheels is two wheels</span>
+          <span>
+            Free forever &bull; 0 ads &bull; Two wheels is two wheels &bull;{' '}
+            <Link to="/privacy">Privacy Policy</Link>
+          </span>
         </div>
       </footer>
     </div>

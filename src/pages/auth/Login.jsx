@@ -113,7 +113,8 @@ export default function Login() {
         </div>
 
         <p className="text-muted" style={{ fontSize: '0.84rem', margin: 0 }}>
-          Just looking around? <Link to="/">Head back to Home</Link>
+          Just looking around? <Link to="/">Head back to Home</Link> &bull;{' '}
+          <Link to="/privacy">Privacy Policy</Link>
         </p>
       </div>
     </section>
