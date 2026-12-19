@@ -71,19 +71,89 @@ export async function createRide(
 
 
 /**
- * Fetch a paginated list of rides (newest first) with the `user` relation expanded
+ * Build a parameterized PocketBase filter expression shared by `getRides()` and `getMapRides()`.
+ * Supports:
+ *  - `visibility`: `'public'` (default), `'private'` (caller's own), or `'all'` (public + caller's own)
+ *  - `state`: 2-letter US state code matched against the multi-select `states` column
+ *  - `distance`: `'under-100' | '100-250' | '250-500' | '500-plus'`
+ *  - `search`: space-separated terms matched case-insensitively across `name`, `body`, and `stops`
+ *
+ * @param {object} [filters={}]
+ * @returns {string} Safe PocketBase filter string
+ */
+function buildRidesFilter(filters = {}) {
+    const {
+        search = '',
+        state = '',
+        distance = '',
+        visibility = 'public',
+    } = filters
+
+    const clauses = []
+    const params = {}
+    const authUserId = pb.authStore.record?.id
+
+    // Visibility scope (server API rules also enforce `public = true || user = @request.auth.id`)
+    if (visibility === 'private' && authUserId) {
+        clauses.push('public = false && user = {:authUid}')
+        params.authUid = authUserId
+    } else if (visibility === 'all' && authUserId) {
+        clauses.push('(public = true || user = {:authUid})')
+        params.authUid = authUserId
+    } else {
+        clauses.push('public = true')
+    }
+
+    // Location (US state multi-select)
+    if (state) {
+        clauses.push('states ?~ {:state}')
+        params.state = state
+    }
+
+    // Distance range (miles)
+    if (distance === 'under-100') {
+        clauses.push('distance < 100')
+    } else if (distance === '100-250') {
+        clauses.push('distance >= 100 && distance <= 250')
+    } else if (distance === '250-500') {
+        clauses.push('distance > 250 && distance <= 500')
+    } else if (distance === '500-plus') {
+        clauses.push('distance > 500')
+    }
+
+    // Full-text search across title, Markdown body, and stop names (AND across terms)
+    const terms = search
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 6)
+
+    terms.forEach((term, idx) => {
+        const key = `q${idx}`
+        clauses.push(`(name ~ {:${key}} || body ~ {:${key}} || stops ~ {:${key}})`)
+        params[key] = term
+    })
+
+    return pb.filter(clauses.join(' && '), params)
+}
+
+const ALLOWED_RIDE_SORTS = new Set(['-created', 'distance', '-distance'])
+
+/**
+ * Fetch a paginated, optionally filtered list of rides with the `user` relation expanded
  * so cards can display each rider's username.
- * PocketBase List API rules (`public = true || user = @request.auth.id`) enforce
- * private route visibility automatically on the server.
  *
  * @param {number} [page=1] - 1-based page number
  * @param {number} [perPage=9] - Rides per page (multiples of 3 fill the 3-column grid evenly)
+ * @param {object} [filters={}] - Optional `{ search, state, distance, visibility, sort }`
  * @returns {Promise<{ items: Array, page: number, totalPages: number, totalItems: number }>}
  */
-export async function getRides(page = 1, perPage = 9) {
+export async function getRides(page = 1, perPage = 9, filters = {}) {
     try {
+        const sort = ALLOWED_RIDE_SORTS.has(filters.sort) ? filters.sort : '-created'
         const result = await pb.collection('rides').getList(page, perPage, {
-            sort: '-created',
+            filter: buildRidesFilter(filters),
+            sort,
             expand: 'user',
         })
         return result
@@ -212,19 +282,20 @@ export async function getUserRides(userId) {
 }
 
 /**
- * Fetch all public rides with only the lightweight fields needed to plot routes on
+ * Fetch all rides matching `filters` with only the lightweight fields needed to plot routes on
  * the interactive Rides Map (`polyline`, `stops` fallback, `distance`, `states`,
  * `thumbnail`, and expanded rider handle). Avoids pulling full Markdown bodies.
  *
- * @returns {Promise<Array>} Lightweight public ride records ready for map rendering
+ * @param {object} [filters={}] - Optional `{ search, state, distance, visibility }`
+ * @returns {Promise<Array>} Lightweight ride records ready for map rendering
  */
-export async function getMapRides() {
+export async function getMapRides(filters = {}) {
     try {
         return await pb.collection('rides').getFullList({
-            filter: 'public = true',
+            filter: buildRidesFilter(filters),
             sort: '-created',
             expand: 'user',
-            fields: 'id,collectionId,collectionName,name,distance,states,polyline,stops,thumbnail,created,expand.user.username',
+            fields: 'id,collectionId,collectionName,name,distance,states,polyline,stops,thumbnail,public,created,expand.user.username',
         })
     } catch (error) {
         console.error('Error fetching map rides:', error)

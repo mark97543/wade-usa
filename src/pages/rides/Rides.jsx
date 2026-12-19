@@ -1,22 +1,34 @@
 /**
  * Rides directory (`/rides`).
- * Supports two browse modes via a URL-synced List / Map toggle (`?view=map`):
+ * Supports two browse modes via a URL-synced List / Map toggle (`?view=map`), both driven
+ * by the same live search & filter bar (full-text search across title/body/stops, US state
+ * location filter, mileage distance brackets, sort order, and Private/Public scope for
+ * signed-in riders).
  *  - List mode: paginated 3-column route card grid (9 per page) backed by `getRides()`
  *  - Map mode: lazy-loaded interactive MapLibre explorer (`RidesMap`) backed by `getMapRides()`
  * Approved riders see the "Create Ride" CTA.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { getMapRides, getRides } from "../../services/Ridedb";
+import { US_STATES } from "../../constants/usStates";
 import { pb } from "../../lib/pb";
 
 // Lazy-load MapLibre so riders browsing List mode or the Forum only download map assets on demand
 const RidesMap = lazy(() => import("../../components/RidesMap"));
 
+const DISTANCE_OPTIONS = [
+    { value: "", label: "Any Distance" },
+    { value: "under-100", label: "Under 100 mi" },
+    { value: "100-250", label: "100 – 250 mi" },
+    { value: "250-500", label: "250 – 500 mi" },
+    { value: "500-plus", label: "500+ mi" },
+];
+
 export default function Rides() {
     const navigate = useNavigate();
-    const { canCreateThread } = useAuth();
+    const { canCreateThread, isAuthenticated } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
 
     // Browse mode synced with `?view=map` so browser Back returns riders to the same view
@@ -29,39 +41,118 @@ export default function Rides() {
         }
     };
 
+    // Search & filter state (shared by List and Map views)
+    const [searchInput, setSearchInput] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [stateFilter, setStateFilter] = useState("");
+    const [distanceFilter, setDistanceFilter] = useState("");
+    const [visibilityFilter, setVisibilityFilter] = useState("public");
+    const [sortBy, setSortBy] = useState("-created");
+
+    // Debounce text input slightly so PocketBase isn't queried on every single keystroke
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput.trim());
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
+
+    // If a signed-in user logs out, reset visibility back to public
+    useEffect(() => {
+        if (!isAuthenticated && visibilityFilter !== "public") {
+            setVisibilityFilter("public");
+        }
+    }, [isAuthenticated, visibilityFilter]);
+
+    const activeFilters = useMemo(
+        () => ({
+            search: debouncedSearch,
+            state: stateFilter,
+            distance: distanceFilter,
+            visibility: isAuthenticated ? visibilityFilter : "public",
+            sort: sortBy,
+        }),
+        [debouncedSearch, stateFilter, distanceFilter, visibilityFilter, isAuthenticated, sortBy],
+    );
+
+    const filterKey = JSON.stringify({
+        search: activeFilters.search,
+        state: activeFilters.state,
+        distance: activeFilters.distance,
+        visibility: activeFilters.visibility,
+    });
+
+    const hasActiveFilters = Boolean(
+        searchInput.trim() ||
+        stateFilter ||
+        distanceFilter ||
+        (isAuthenticated && visibilityFilter !== "public") ||
+        sortBy !== "-created",
+    );
+
+    const handleClearFilters = () => {
+        setSearchInput("");
+        setDebouncedSearch("");
+        setStateFilter("");
+        setDistanceFilter("");
+        setVisibilityFilter("public");
+        setSortBy("-created");
+        setPage(1);
+    };
+
     // Pagination + current page's rides (List mode)
     const [rides, setRides] = useState([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
+    const [listLoading, setListLoading] = useState(false);
 
-    // Lightweight full ride list for the interactive Map mode (fetched on first Map open)
+    // Lightweight full ride list for the interactive Map mode (re-fetched when filters change)
     const [mapRides, setMapRides] = useState([]);
-    const [mapLoaded, setMapLoaded] = useState(false);
+    const [loadedMapKey, setLoadedMapKey] = useState(null);
     const [mapLoading, setMapLoading] = useState(false);
 
-    // Re-fetch rides from PocketBase automatically whenever `page` changes
+    // Overall directory summary totals (unfiltered public rides)
+    const [publicCount, setPublicCount] = useState(0);
+    const [totalMiles, setTotalMiles] = useState(0);
+
+    // Reset back to page 1 whenever any filter or sort changes
     useEffect(() => {
+        setPage(1);
+    }, [debouncedSearch, stateFilter, distanceFilter, visibilityFilter, sortBy]);
+
+    // Fetch filtered, paginated rides for List view
+    useEffect(() => {
+        let cancelled = false;
+
         async function loadRides() {
-            const result = await getRides(page, 9);
-            setRides(result.items);
-            setTotalPages(result.totalPages);
-            setTotalItems(result.totalItems);
+            setListLoading(true);
+            const result = await getRides(page, 9, activeFilters);
+            if (!cancelled) {
+                setRides(result.items);
+                setTotalPages(Math.max(1, result.totalPages));
+                setTotalItems(result.totalItems);
+                setListLoading(false);
+            }
         }
         loadRides();
-    }, [page]);
 
-    // Fetch lightweight polylines for all public rides the first time Map view is opened
+        return () => {
+            cancelled = true;
+        };
+    }, [page, activeFilters]);
+
+    // Fetch lightweight polylines for Map view whenever opened or filters change
     useEffect(() => {
-        if (viewMode !== "map" || mapLoaded) return;
+        if (viewMode !== "map" || loadedMapKey === filterKey) return;
         let cancelled = false;
 
         async function loadMapRides() {
             setMapLoading(true);
-            const items = await getMapRides();
+            const items = await getMapRides(activeFilters);
             if (!cancelled) {
                 setMapRides(items);
-                setMapLoaded(true);
+                setLoadedMapKey(filterKey);
                 setMapLoading(false);
             }
         }
@@ -70,23 +161,22 @@ export default function Rides() {
         return () => {
             cancelled = true;
         };
-    }, [viewMode, mapLoaded]);
+    }, [viewMode, filterKey, loadedMapKey, activeFilters]);
 
-    // Total planned miles 
-    const [totalMiles, setTotalMiles] = useState(0);
-
+    // Fetch overall public route count & total mapped miles for the top telemetry strip
     useEffect(() => {
-        async function loadTotalMiles() {
+        async function loadSummaryStats() {
             const rows = await pb.collection('rides').getFullList({
                 filter: 'public = true',
                 fields: 'distance',
             });
+            setPublicCount(rows.length);
             const total = Math.round(
                 rows.reduce((sum, r) => sum + (Number(r.distance) || 0), 0),
             );
             setTotalMiles(total);
         }
-        loadTotalMiles();
+        loadSummaryStats();
     }, []);
 
     return (
@@ -122,9 +212,9 @@ export default function Rides() {
                 <div className="stat-block">
                     <span className="stat-label">Public Routes</span>
                     <span className="stat-value">
-                        {totalItems.toLocaleString()}{' '}
+                        {publicCount.toLocaleString()}{' '}
                         <span className="text-accent">
-                            {totalItems === 1 ? 'Ride' : 'Rides'}
+                            {publicCount === 1 ? 'Ride' : 'Rides'}
                         </span>
                     </span>
                 </div>
@@ -139,6 +229,110 @@ export default function Rides() {
                 </div>
             </section>
 
+            {/* Full-text search & route filters (applies to both List and Map views) */}
+            <section className="rides-filter-panel" aria-label="Search and filter routes">
+                <div className="rides-search-wrap">
+                    <svg
+                        className="rides-search-icon"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                        type="search"
+                        className="input rides-search-input"
+                        placeholder="Search title, description, or stops…"
+                        aria-label="Search routes by title, description, or stops"
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                    />
+                    {searchInput && (
+                        <button
+                            type="button"
+                            className="rides-search-clear"
+                            onClick={() => setSearchInput("")}
+                            aria-label="Clear search text"
+                        >
+                            &times;
+                        </button>
+                    )}
+                </div>
+
+                <div className="rides-filter-controls">
+                    <select
+                        className="input rides-filter-select"
+                        aria-label="Filter by state"
+                        value={stateFilter}
+                        onChange={(e) => setStateFilter(e.target.value)}
+                    >
+                        <option value="">All States</option>
+                        {US_STATES.map((st) => (
+                            <option key={st.code} value={st.code}>
+                                {st.code} &mdash; {st.name}
+                            </option>
+                        ))}
+                    </select>
+
+                    <select
+                        className="input rides-filter-select"
+                        aria-label="Filter by distance"
+                        value={distanceFilter}
+                        onChange={(e) => setDistanceFilter(e.target.value)}
+                    >
+                        {DISTANCE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                            </option>
+                        ))}
+                    </select>
+
+                    {isAuthenticated && (
+                        <select
+                            className="input rides-filter-select"
+                            aria-label="Filter by visibility"
+                            value={visibilityFilter}
+                            onChange={(e) => setVisibilityFilter(e.target.value)}
+                        >
+                            <option value="public">Public Rides</option>
+                            <option value="private">My Private Rides</option>
+                            <option value="all">Public + My Private</option>
+                        </select>
+                    )}
+
+                    {viewMode === "list" && (
+                        <select
+                            className="input rides-filter-select"
+                            aria-label="Sort routes"
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                        >
+                            <option value="-created">Newest First</option>
+                            <option value="distance">Shortest First</option>
+                            <option value="-distance">Longest First</option>
+                        </select>
+                    )}
+
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            className="btn btn-ghost btn-sm rides-filter-reset"
+                            onClick={handleClearFilters}
+                        >
+                            Clear Filters
+                        </button>
+                    )}
+                </div>
+            </section>
+
             {/* Browse view switcher: List grid vs Interactive Map */}
             <div className="rides-view-bar">
                 <div className="rides-view-label">
@@ -147,8 +341,12 @@ export default function Rides() {
                     </span>
                     <span className="rides-view-sub">
                         {viewMode === "map"
-                            ? "Click any amber route line to preview and open"
-                            : `Page ${page} of ${totalPages}`}
+                            ? mapLoading
+                                ? "Updating map…"
+                                : `${mapRides.length} ${mapRides.length === 1 ? "route" : "routes"} matching • click any amber line`
+                            : listLoading
+                                ? "Searching routes…"
+                                : `${totalItems} ${totalItems === 1 ? "route" : "routes"} • Page ${page} of ${totalPages}`}
                     </span>
                 </div>
 
@@ -223,9 +421,22 @@ export default function Rides() {
             ) : (
                 <>
                     {/* Route cards grid (or empty state) */}
-                    {rides.length === 0 ? (
-                        <aside className="callout">
-                            No rides logged yet&mdash;be the first rider to share a route.
+                    {rides.length === 0 && !listLoading ? (
+                        <aside className="callout rides-empty-state">
+                            <span>
+                                {hasActiveFilters
+                                    ? "No rides match your current search or filters."
+                                    : "No rides logged yet—be the first rider to share a route."}
+                            </span>
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={handleClearFilters}
+                                >
+                                    Clear Filters
+                                </button>
+                            )}
                         </aside>
                     ) : (
                         <section className="rides-grid" aria-label="Shared motorcycle rides">

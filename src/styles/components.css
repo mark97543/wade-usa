@@ -1873,8 +1873,94 @@
 }
 
 /* ==========================================================================
-   Rides List / Map Switcher & Interactive Route Map Explorer
+   Rides Search & Filter Bar, List/Map Switcher & Interactive Route Map Explorer
    ========================================================================== */
+.rides-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.rides-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rides-search-icon {
+  position: absolute;
+  left: 0.85rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.rides-search-input {
+  width: 100%;
+  padding-left: 2.45rem;
+  padding-right: 2.35rem;
+}
+
+.rides-search-clear {
+  position: absolute;
+  right: 0.5rem;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.rides-search-clear:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.rides-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.rides-filter-select {
+  flex: 1 1 165px;
+  min-width: 150px;
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.86rem;
+}
+
+.rides-filter-reset {
+  margin-left: auto;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rides-empty-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .rides-view-bar {
   display: flex;
   flex-wrap: wrap;

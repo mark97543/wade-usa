@@ -635,6 +635,12 @@ export default function RidesMap({ rides = [], loading = false }) {
               </div>
             )}
 
+            {selectedRide.public === false && (
+              <div className="ride-card-overlays">
+                <span className="ride-pill-dark ride-pill-private">Private</span>
+              </div>
+            )}
+
             {Number(selectedRide.distance) > 0 && (
               <span className="ride-pill-dark ride-card-distance">
                 {selectedRide.distance} MI
