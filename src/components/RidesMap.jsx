@@ -16,9 +16,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as maplibregl from 'maplibre-gl'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { decodePolyline } from '../services/parseGPX'
 import { pb } from '../lib/pb'
+
+// MapLibre v6 resolves its Web Worker dynamically via `import.meta.url`, which Vite's
+// bundler skips. Point it explicitly at the Vite-emitted worker asset so vector tiles
+// (roads/state borders) and GeoJSON route polylines both decode in production.
+maplibregl.setWorkerUrl(
+  typeof window !== 'undefined'
+    ? new URL(maplibreWorkerUrl, window.location.origin).href
+    : maplibreWorkerUrl,
+)
 
 // TODO (Self-Hosted PMTiles): When `lower48.pmtiles` is hosted on your VPS
 // (e.g. https://maps.wade-usa.com/lower48.pmtiles), register the `pmtiles` protocol
