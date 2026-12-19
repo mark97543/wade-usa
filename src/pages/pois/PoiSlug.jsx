@@ -220,7 +220,7 @@ export default function PoiSlug() {
       {poi.notes && (
         <section className="card">
           <span className="section-label">Rider Notes</span>
-          <MarkdownBody content={poi.notes} />
+          <MarkdownBody>{poi.notes}</MarkdownBody>
         </section>
       )}
 
