@@ -48,6 +48,7 @@ export default function Layout() {
               Home
             </NavLink>
             <NavLink to="/rides">Rides</NavLink>
+            <NavLink to="/pois">POIs</NavLink>
             <NavLink to="/forum">Forum</NavLink>
             <NavLink to="/about">About</NavLink>
             {isAuthenticated && <NavLink to="/member">Member Home</NavLink>}

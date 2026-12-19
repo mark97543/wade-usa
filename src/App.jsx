@@ -24,6 +24,10 @@ import Rides from './pages/rides/Rides.jsx'
 import CreateRideSlug from './pages/rides/CreateRideSlug.jsx'
 import RideSlug from './pages/rides/RideSlug.jsx'
 import EditRideSlug from './pages/rides/EditRideSlug.jsx'
+import Pois from './pages/pois/Pois.jsx'
+import PoiSlug from './pages/pois/PoiSlug.jsx'
+import CreatePoi from './pages/pois/CreatePoi.jsx'
+import EditPoi from './pages/pois/EditPoi.jsx'
 import './App.css'
 
 export default function App() {
@@ -36,12 +40,14 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route path="beta-request" element={<BetaRequest />} />
 
-        {/* Public Forum & Rides browsing */}
+        {/* Public Forum, Rides & POIs browsing */}
         <Route path="forum" element={<Forum />} />
         <Route path="forum/:topicSlug" element={<ForumTopicSlug />} />
         <Route path="forum/:topicSlug/:threadId" element={<ViewThread />} />
         <Route path="rides" element={<Rides />} />
         <Route path="rides/:rideSlug" element={<RideSlug />} />
+        <Route path="pois" element={<Pois />} />
+        <Route path="pois/:poiId" element={<PoiSlug />} />
 
         {/* Authenticated-only routes (redirects signed-out visitors to /login) */}
         <Route element={<ProtectedRoute />}>
@@ -50,6 +56,8 @@ export default function App() {
           <Route path="reply-thread/:topicSlug/:threadId" element={<ReplyThread />} />
           <Route path="create-ride-slug" element={<CreateRideSlug />} />
           <Route path="edit-ride-slug/:rideSlug" element={<EditRideSlug />} />
+          <Route path="create-poi" element={<CreatePoi />} />
+          <Route path="edit-poi/:poiId" element={<EditPoi />} />
         </Route>
 
         {/* Catch-all 404 */}

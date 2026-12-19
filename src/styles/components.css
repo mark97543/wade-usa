@@ -2364,6 +2364,143 @@
   background: rgba(249, 115, 22, 0.25);
 }
 
+.rides-map-ctrl-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+  box-shadow: var(--accent-glow);
+}
+
+.rides-map-ctrl-btn.active:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--text-on-accent);
+}
+
+/* ==========================================================================
+   Motorcycle POI Registry — Category Pills, Pin Picker & Detail Layout
+   ========================================================================== */
+.poi-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.poi-cat-pill {
+  border-color: color-mix(in srgb, var(--poi-color, #f97316) 60%, transparent);
+}
+
+.poi-card-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: var(--poi-color, var(--accent));
+  background:
+    radial-gradient(
+      65% 65% at 50% 45%,
+      color-mix(in srgb, var(--poi-color, #f97316) 18%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+    var(--bg-subtle);
+  background-size: 100% 100%, 24px 24px, 24px 24px, 100% 100%;
+}
+
+.poi-placeholder-tag {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.poi-detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.poi-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding-top: 0.25rem;
+}
+
+.poi-picker-shell {
+  position: relative;
+  width: 100%;
+  height: 330px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.poi-picker-shell.is-readonly {
+  height: 280px;
+  border-color: var(--border-subtle);
+}
+
+.poi-picker-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.poi-picker-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  height: 300px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.poi-picker-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pin-color, #f97316);
+  border: 3px solid #0c0e11;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.75),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+
+.poi-picker-pin:active {
+  cursor: grabbing;
+}
+
+.poi-picker-shell .maplibregl-ctrl-group {
+  background: rgba(12, 14, 17, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.poi-picker-shell .maplibregl-ctrl-group button {
+  background: transparent;
+}
+
+.poi-picker-shell .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
 @media (max-width: 600px) {
   .rides-map-shell {
     height: 70vh;

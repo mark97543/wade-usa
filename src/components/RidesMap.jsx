@@ -19,7 +19,16 @@ import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { decodePolyline } from '../services/parseGPX'
+import { getMapPois } from '../services/Poidb'
+import { POI_CATEGORIES, getPoiCategoryMeta } from '../constants/poiCategories'
 import { pb } from '../lib/pb'
+
+const POI_COLOR_EXPRESSION = [
+  'match',
+  ['get', 'category'],
+  ...POI_CATEGORIES.flatMap((cat) => [cat.value, cat.color]),
+  '#f97316',
+]
 
 // MapLibre v6 resolves its Web Worker dynamically via `import.meta.url`, which Vite's
 // bundler skips. Point it explicitly at the Vite-emitted worker asset so vector tiles
@@ -73,6 +82,11 @@ export default function RidesMap({ rides = [], loading = false }) {
   const selectedFeatureIdRef = useRef(null)
 
   const [selectedRideId, setSelectedRideId] = useState(null)
+  const [selectedPoiId, setSelectedPoiId] = useState(null)
+  const [showPois, setShowPois] = useState(false)
+  const [overlayPois, setOverlayPois] = useState([])
+  const [poisLoaded, setPoisLoaded] = useState(false)
+  const [poisLoading, setPoisLoading] = useState(false)
   const [hoverTip, setHoverTip] = useState(null)
   const [geoStatus, setGeoStatus] = useState('idle') // idle | locating | ready | denied | unsupported
 
@@ -125,12 +139,60 @@ export default function RidesMap({ rides = [], loading = false }) {
     }
   }, [rides])
 
+  // Decode optional overlay POIs into GeoJSON when toggled on
+  const { poisGeoJson, poisById } = useMemo(() => {
+    const features = []
+    const lookup = new Map()
+    overlayPois.forEach((poi) => {
+      const lat = Number(poi.lat)
+      const lng = Number(poi.lng)
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+      features.push({
+        type: 'Feature',
+        properties: {
+          poiId: poi.id,
+          name: poi.name,
+          category: poi.category || 'Landmark',
+        },
+        geometry: { type: 'Point', coordinates: [lng, lat] },
+      })
+      lookup.set(poi.id, poi)
+    })
+    return {
+      poisGeoJson: { type: 'FeatureCollection', features },
+      poisById: lookup,
+    }
+  }, [overlayPois])
+
   // Keep latest GeoJSON accessible inside the map's one-time `load` callback
-  const geoDataRef = useRef({ linesGeoJson, pointsGeoJson })
-  geoDataRef.current = { linesGeoJson, pointsGeoJson }
+  const geoDataRef = useRef({ linesGeoJson, pointsGeoJson, poisGeoJson })
+  geoDataRef.current = { linesGeoJson, pointsGeoJson, poisGeoJson }
 
   const selectedEntry = selectedRideId ? ridesById.get(selectedRideId) : null
   const selectedRide = selectedEntry?.ride || null
+  const selectedPoi = showPois && selectedPoiId ? poisById.get(selectedPoiId) : null
+  const selectedPoiMeta = selectedPoi
+    ? getPoiCategoryMeta(selectedPoi.category)
+    : null
+
+  // Fetch POIs lazily the first time a rider toggles "Show POIs" on the Rides Map
+  useEffect(() => {
+    if (!showPois || poisLoaded) return
+    let cancelled = false
+    async function loadOverlayPois() {
+      setPoisLoading(true)
+      const items = await getMapPois()
+      if (!cancelled) {
+        setOverlayPois(items)
+        setPoisLoaded(true)
+        setPoisLoading(false)
+      }
+    }
+    loadOverlayPois()
+    return () => {
+      cancelled = true
+    }
+  }, [showPois, poisLoaded])
 
   // Request user location, place/move pulsing marker, and optionally center map
   const locateUser = useCallback((flyTo = true) => {
@@ -440,6 +502,7 @@ export default function RidesMap({ rides = [], loading = false }) {
       const handleFeatureClick = (e) => {
         const feature = e.features?.[0]
         if (!feature) return
+        setSelectedPoiId(null)
         setSelectedRideId(feature.properties.rideId)
       }
 
@@ -449,13 +512,59 @@ export default function RidesMap({ rides = [], loading = false }) {
         map.on('click', layerId, handleFeatureClick)
       })
 
-      // Clicking empty map area dismisses the active route card
+      // 5. Optional toggleable POI pins overlay
+      map.addSource('ride-pois', {
+        type: 'geojson',
+        data: geoDataRef.current.poisGeoJson,
+      })
+
+      map.addLayer({
+        id: 'ride-pois-pin',
+        type: 'circle',
+        source: 'ride-pois',
+        layout: {
+          visibility: 'none',
+        },
+        paint: {
+          'circle-radius': 6.5,
+          'circle-color': POI_COLOR_EXPRESSION,
+          'circle-stroke-color': '#0c0e11',
+          'circle-stroke-width': 2.2,
+        },
+      })
+
+      map.on('mousemove', 'ride-pois-pin', (e) => {
+        const feature = e.features?.[0]
+        if (!feature) return
+        map.getCanvas().style.cursor = 'pointer'
+        setHoverTip({
+          name: feature.properties.name,
+          category: feature.properties.category,
+          x: e.point.x,
+          y: e.point.y,
+        })
+      })
+
+      map.on('mouseleave', 'ride-pois-pin', () => {
+        map.getCanvas().style.cursor = ''
+        setHoverTip(null)
+      })
+
+      map.on('click', 'ride-pois-pin', (e) => {
+        const feature = e.features?.[0]
+        if (!feature) return
+        setSelectedRideId(null)
+        setSelectedPoiId(feature.properties.poiId)
+      })
+
+      // Clicking empty map area dismisses any active preview card
       map.on('click', (e) => {
         const hits = map.queryRenderedFeatures(e.point, {
-          layers: interactiveLayers,
+          layers: [...interactiveLayers, 'ride-pois-pin'],
         })
         if (hits.length === 0) {
           setSelectedRideId(null)
+          setSelectedPoiId(null)
         }
       })
     })
@@ -482,6 +591,24 @@ export default function RidesMap({ rides = [], loading = false }) {
     if (routesSource) routesSource.setData(linesGeoJson)
     if (startsSource) startsSource.setData(pointsGeoJson)
   }, [linesGeoJson, pointsGeoJson])
+
+  // Sync optional POI overlay data & layer visibility
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapLoadedRef.current) return
+    const poiSource = map.getSource('ride-pois')
+    if (poiSource) poiSource.setData(poisGeoJson)
+    if (map.getLayer('ride-pois-pin')) {
+      map.setLayoutProperty(
+        'ride-pois-pin',
+        'visibility',
+        showPois ? 'visible' : 'none',
+      )
+    }
+    if (!showPois) {
+      setSelectedPoiId(null)
+    }
+  }, [poisGeoJson, showPois])
 
   // Sync selected highlight feature-state whenever `selectedRideId` changes
   useEffect(() => {
@@ -579,10 +706,34 @@ export default function RidesMap({ rides = [], loading = false }) {
             Fit All Routes
           </button>
         )}
+
+        <button
+          type="button"
+          className={`rides-map-ctrl-btn${showPois ? ' active' : ''}`}
+          onClick={() => setShowPois((prev) => !prev)}
+          aria-pressed={showPois}
+          title="Toggle rider-curated POIs on top of the routes map"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          {poisLoading ? 'Loading POIs…' : showPois ? 'POIs On' : 'Show POIs'}
+        </button>
       </div>
 
       {/* Lightweight desktop hover tooltip following the pointer */}
-      {hoverTip && !selectedRide && (
+      {hoverTip && !selectedRide && !selectedPoi && (
         <div
           className="rides-map-tooltip"
           style={{
@@ -590,15 +741,25 @@ export default function RidesMap({ rides = [], loading = false }) {
             top: `${Math.max(12, hoverTip.y - 36)}px`,
           }}
         >
+          {hoverTip.category && (
+            <span
+              className="poi-cat-dot"
+              style={{ background: getPoiCategoryMeta(hoverTip.category).color }}
+              aria-hidden="true"
+            />
+          )}
           <strong>{hoverTip.name}</strong>
           {hoverTip.distance > 0 && (
             <span className="rides-map-tooltip-mi">{hoverTip.distance} mi</span>
           )}
+          {hoverTip.category && (
+            <span className="rides-map-tooltip-mi">{hoverTip.category}</span>
+          )}
         </div>
       )}
 
-      {/* Subtle tap hint when no route is selected yet */}
-      {!selectedRide && !loading && plottedCount > 0 && (
+      {/* Subtle tap hint when no route or POI is selected yet */}
+      {!selectedRide && !selectedPoi && !loading && plottedCount > 0 && (
         <div className="rides-map-hint">
           Click any amber route line to preview &amp; open the ride
         </div>
@@ -681,6 +842,88 @@ export default function RidesMap({ rides = [], loading = false }) {
               >
                 Zoom to Route
               </button>
+            </div>
+          </div>
+        </article>
+      )}
+
+      {/* Selected POI floating card popup (when Show POIs overlay is active) */}
+      {selectedPoi && (
+        <article
+          className="rides-map-popup"
+          role="dialog"
+          aria-label={`Selected POI: ${selectedPoi.name}`}
+        >
+          <button
+            type="button"
+            className="rides-map-popup-close"
+            onClick={() => setSelectedPoiId(null)}
+            aria-label="Close POI preview"
+          >
+            &times;
+          </button>
+
+          <div
+            className="rides-map-popup-media"
+            onClick={() => navigate(`/pois/${selectedPoi.id}`)}
+          >
+            {selectedPoi.photo ? (
+              <img
+                src={pb.files.getURL(selectedPoi, selectedPoi.photo)}
+                alt={selectedPoi.name}
+              />
+            ) : (
+              <div
+                className="poi-card-placeholder"
+                style={{ '--poi-color': selectedPoiMeta?.color }}
+                aria-hidden="true"
+              >
+                <span className="poi-placeholder-tag">{selectedPoi.category}</span>
+              </div>
+            )}
+
+            <div className="ride-card-overlays">
+              <span
+                className="ride-pill-dark poi-cat-pill"
+                style={{ '--poi-color': selectedPoiMeta?.color }}
+              >
+                <span
+                  className="poi-cat-dot"
+                  style={{ background: selectedPoiMeta?.color }}
+                />
+                {selectedPoi.category}
+              </span>
+            </div>
+          </div>
+
+          <div className="rides-map-popup-body">
+            <div className="rides-map-popup-meta">
+              <span className="ride-card-rider">
+                @{selectedPoi.expand?.user?.username || 'Rider'}
+              </span>
+              {selectedPoi.state && (
+                <span className="badge badge-muted">{selectedPoi.state}</span>
+              )}
+            </div>
+
+            <h3 className="rides-map-popup-title">{selectedPoi.name}</h3>
+
+            <div className="rides-map-popup-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => navigate(`/pois/${selectedPoi.id}`)}
+              >
+                View POI &rarr;
+              </button>
+              <a
+                className="btn btn-secondary btn-sm"
+                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedPoi.lat},${selectedPoi.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Directions &#8599;
+              </a>
             </div>
           </div>
         </article>
