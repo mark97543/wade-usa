@@ -96,6 +96,9 @@ export default function AarSection({
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
+  // Rider Photos carousel state
+  const [photoIdx, setPhotoIdx] = useState(0)
+
   useEffect(() => {
     return () => {
       if (photoPreview) URL.revokeObjectURL(photoPreview)
@@ -131,6 +134,29 @@ export default function AarSection({
     () => summarizeAars(aars, ownerId),
     [aars, ownerId],
   )
+
+  // Collect all AARs that include an uploaded photo for the gallery carousel
+  const aarPhotos = useMemo(
+    () =>
+      aars
+        .filter((item) => Boolean(item.photo))
+        .map((item) => ({
+          id: item.id,
+          url: pb.files.getURL(item, item.photo),
+          rider: item.expand?.user?.username || 'Rider',
+          rating: Number(item.rating) || 0,
+          condition: item.condtion || '',
+          date: item.ridden_date || item.created || '',
+        })),
+    [aars],
+  )
+
+  // Keep carousel index in bounds if a photo is added or deleted
+  useEffect(() => {
+    setPhotoIdx((prev) =>
+      aarPhotos.length === 0 ? 0 : Math.min(prev, aarPhotos.length - 1),
+    )
+  }, [aarPhotos.length])
 
   useEffect(() => {
     onSummaryChange?.(summary)
@@ -449,6 +475,100 @@ export default function AarSection({
           </div>
         </form>
       )}
+
+      {/* Rider Photos Carousel (shown whenever 1+ AARs have uploaded photos) */}
+      {aarPhotos.length > 0 && (() => {
+        const activePhoto = aarPhotos[photoIdx] || aarPhotos[0]
+        const goPrev = () =>
+          setPhotoIdx((i) => (i - 1 + aarPhotos.length) % aarPhotos.length)
+        const goNext = () =>
+          setPhotoIdx((i) => (i + 1) % aarPhotos.length)
+
+        return (
+          <div className="aar-carousel" aria-label="Rider submitted photos">
+            <div className="aar-carousel-head">
+              <span className="section-label" style={{ margin: 0 }}>
+                Rider Photos
+              </span>
+              <span className="field-counter">
+                {photoIdx + 1} / {aarPhotos.length}
+              </span>
+            </div>
+
+            <div className="aar-carousel-stage">
+              <a
+                href={activePhoto.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="aar-carousel-link"
+                title="Open full-size photo in new tab"
+              >
+                <img
+                  src={activePhoto.url}
+                  alt={`Submitted by @${activePhoto.rider}`}
+                />
+              </a>
+
+              {aarPhotos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="aar-carousel-nav aar-carousel-prev"
+                    onClick={goPrev}
+                    aria-label="Previous photo"
+                  >
+                    &#8249;
+                  </button>
+                  <button
+                    type="button"
+                    className="aar-carousel-nav aar-carousel-next"
+                    onClick={goNext}
+                    aria-label="Next photo"
+                  >
+                    &#8250;
+                  </button>
+                </>
+              )}
+
+              <div className="aar-carousel-caption">
+                <span className="aar-carousel-rider">@{activePhoto.rider}</span>
+                {activePhoto.date && (
+                  <span>&bull; {formatShortDate(activePhoto.date)}</span>
+                )}
+                {activePhoto.rating > 0 && (
+                  <span className="aar-carousel-stars">
+                    &bull; &#9733; {activePhoto.rating}/5
+                  </span>
+                )}
+                {activePhoto.condition && (
+                  <span
+                    className={`badge aar-condition-badge ${getConditionClass(activePhoto.condition)}`}
+                  >
+                    {activePhoto.condition}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {aarPhotos.length > 1 && (
+              <div className="aar-carousel-thumbs" role="tablist" aria-label="Choose photo">
+                {aarPhotos.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === photoIdx}
+                    className={`aar-carousel-thumb${idx === photoIdx ? ' active' : ''}`}
+                    onClick={() => setPhotoIdx(idx)}
+                  >
+                    <img src={p.url} alt={`Photo ${idx + 1} by @${p.rider}`} loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })()}
 
       {/* AAR Feed */}
       {loading ? (
