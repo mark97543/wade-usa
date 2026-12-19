@@ -17,28 +17,32 @@ export default function Home() {
           <div className="hero-content">
             <span className="eyebrow">
               <span className="pulse-dot" aria-hidden="true" />
-              Phase I // Now Live
+              US Route &amp; POI Atlas // Now Live
             </span>
             <h1 className="display-title hero-title">
               All Roads Lead To{' '}
               <span className="text-accent">Two Wheels.</span>
             </h1>
             <p className="hero-lead">
-              A free, ad-free space built by a veteran &amp; solo rider for
-              swapping stories, sharing moto trips, and grabbing coffee when
-              routes cross.
+              A free, tracker-free US motorcycle route &amp; POI atlas built by
+              a veteran and solo rider. Grab 1-tap GPX tracks for your favorite
+              GPS, check peer-reviewed road reports, and skip the handlebar
+              spying.
             </p>
             <div className="row">
+              <Link to="/rides?view=map" className="btn btn-primary">
+                Explore the Map
+              </Link>
               {isAuthenticated ? (
-                <Link to="/member" className="btn btn-primary">
-                  Go to Member Home
+                <Link to="/member" className="btn btn-secondary">
+                  Member Home
                 </Link>
               ) : (
-                <Link to="/login" className="btn btn-primary">
+                <Link to="/login" className="btn btn-secondary">
                   Sign In with Google
                 </Link>
               )}
-              <Link to="/about" className="btn btn-secondary">
+              <Link to="/about" className="btn btn-ghost">
                 About Iter Viae
               </Link>
             </div>
@@ -71,7 +75,11 @@ export default function Home() {
       </section>
 
       <section className="grid-3" aria-label="Core pillars">
-        <article className="card card-interactive stack-sm">
+        <Link
+          to="/rides"
+          className="card card-interactive stack-sm"
+          style={{ textDecoration: 'none', color: 'inherit' }}
+        >
           <div className="card-header">
             <span className="pillar-icon" aria-hidden="true">
               <svg
@@ -91,14 +99,18 @@ export default function Home() {
             </span>
             <span className="badge badge-accent roman-numeral">I</span>
           </div>
-          <h2 className="card-title">Moto Trips</h2>
+          <h2 className="card-title">GPX Routes &amp; Map</h2>
           <p className="text-muted">
-            Share favorite routes, GPX tracks, and fuel stops built to read
-            cleanly on your phone.
+            Interactive route map with 1-tap GPX downloads (Kurviger, Garmin,
+            OsmAnd, Rever), private garage planning, and peer-reviewed AARs.
           </p>
-        </article>
+        </Link>
 
-        <article className="card card-interactive stack-sm">
+        <Link
+          to="/pois"
+          className="card card-interactive stack-sm"
+          style={{ textDecoration: 'none', color: 'inherit' }}
+        >
           <div className="card-header">
             <span className="pillar-icon" aria-hidden="true">
               <svg
@@ -111,22 +123,24 @@ export default function Home() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="8" y1="13" x2="16" y2="13" />
-                <line x1="8" y1="17" x2="13" y2="17" />
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
               </svg>
             </span>
             <span className="badge badge-info roman-numeral">II</span>
           </div>
-          <h2 className="card-title">Road Stories</h2>
+          <h2 className="card-title">Roadside POIs</h2>
           <p className="text-muted">
-            Swap trip recaps, hidden diners, and road notes—without digging
-            through a 2004 forum.
+            Rider-vetted remote fuel, diners, scenic overlooks, motels, indie
+            shops, and road hazards&mdash;toggleable right on the route map.
           </p>
-        </article>
+        </Link>
 
-        <article className="card card-interactive stack-sm">
+        <Link
+          to="/forum"
+          className="card card-interactive stack-sm"
+          style={{ textDecoration: 'none', color: 'inherit' }}
+        >
           <div className="card-header">
             <span className="pillar-icon" aria-hidden="true">
               <svg
@@ -147,12 +161,12 @@ export default function Home() {
             </span>
             <span className="badge badge-success roman-numeral">III</span>
           </div>
-          <h2 className="card-title">Open Community</h2>
+          <h2 className="card-title">Open Rider Forum</h2>
           <p className="text-muted">
             Cruisers, sport bikes, ADV, and yes&mdash;even BMW riders. Free to
-            use, ad-free, and zero drama.
+            use, members-only handles for privacy, and zero drama.
           </p>
-        </article>
+        </Link>
       </section>
     </div>
   )
