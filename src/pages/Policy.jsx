@@ -135,8 +135,10 @@ export default function Policy() {
             All two wheels are welcome here. Friendly banter is fine; bullying,
             harassment, spam, impersonation, illegal content, and commercial
             shilling are not. Iter Viae reserves the right to remove spam or
-            off-policy posts and suspend or ban accounts that abuse the
-            community.
+            off-policy posts and ban accounts that abuse the community.{' '}
+            <strong>
+              Bans are lifetime bans&mdash;Jesus forgives, I don&apos;t.
+            </strong>
           </p>
         </div>
       </section>
