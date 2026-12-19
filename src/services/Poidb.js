@@ -141,6 +141,30 @@ export async function getPois(page = 1, perPage = 9, filters = {}) {
 }
 
 /**
+ * Fetch all POIs matching server-side filters (used when filtering or sorting by
+ * live peer AAR star ratings so client-side rating pagination stays accurate).
+ *
+ * @param {object} [filters={}]
+ * @returns {Promise<Array>}
+ */
+export async function getAllFilteredPois(filters = {}) {
+  try {
+    const sort = ALLOWED_POI_SORTS.has(filters.sort) ? filters.sort : '-created'
+    const filter = buildPoisFilter(filters)
+    const options = {
+      sort,
+      expand: 'user',
+    }
+    if (filter) options.filter = filter
+
+    return await pb.collection('pois').getFullList(options)
+  } catch (error) {
+    console.error('Error fetching filtered POIs:', error)
+    return []
+  }
+}
+
+/**
  * Fetch all POIs matching `filters` with only the lightweight fields needed to plot pins
  * on the interactive POIs Map and the optional POI overlay on `RidesMap`.
  *

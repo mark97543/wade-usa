@@ -11,9 +11,16 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-import { getMapRides, getRides } from "../../services/Ridedb";
+import { getAllFilteredRides, getMapRides, getRides } from "../../services/Ridedb";
+import {
+    getRatingSummaries,
+    matchesRatingFilter,
+    RATING_FILTER_OPTIONS,
+    sortByHighestRated,
+} from "../../services/Aardb";
 import { US_STATES } from "../../constants/usStates";
 import { pb } from "../../lib/pb";
+import StarRating from "../../components/StarRating";
 
 // Lazy-load MapLibre so riders browsing List mode or the Forum only download map assets on demand
 const RidesMap = lazy(() => import("../../components/RidesMap"));
@@ -46,8 +53,21 @@ export default function Rides() {
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [stateFilter, setStateFilter] = useState("");
     const [distanceFilter, setDistanceFilter] = useState("");
+    const [ratingFilter, setRatingFilter] = useState("");
     const [visibilityFilter, setVisibilityFilter] = useState("public");
     const [sortBy, setSortBy] = useState("-created");
+    const [ratingSummaries, setRatingSummaries] = useState(() => new Map());
+
+    // Fetch lightweight AAR peer-rating summaries across all rides once on mount
+    useEffect(() => {
+        let cancelled = false;
+        getRatingSummaries("ride").then((map) => {
+            if (!cancelled) setRatingSummaries(map);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     // Debounce text input slightly so PocketBase isn't queried on every single keystroke
     useEffect(() => {
@@ -86,6 +106,7 @@ export default function Rides() {
         searchInput.trim() ||
         stateFilter ||
         distanceFilter ||
+        ratingFilter ||
         (isAuthenticated && visibilityFilter !== "public") ||
         sortBy !== "-created",
     );
@@ -95,6 +116,7 @@ export default function Rides() {
         setDebouncedSearch("");
         setStateFilter("");
         setDistanceFilter("");
+        setRatingFilter("");
         setVisibilityFilter("public");
         setSortBy("-created");
         setPage(1);
@@ -119,7 +141,7 @@ export default function Rides() {
     // Reset back to page 1 whenever any filter or sort changes
     useEffect(() => {
         setPage(1);
-    }, [debouncedSearch, stateFilter, distanceFilter, visibilityFilter, sortBy]);
+    }, [debouncedSearch, stateFilter, distanceFilter, ratingFilter, visibilityFilter, sortBy]);
 
     // Fetch filtered, paginated rides for List view
     useEffect(() => {
@@ -127,6 +149,27 @@ export default function Rides() {
 
         async function loadRides() {
             setListLoading(true);
+            if (ratingFilter || sortBy === "-rating") {
+                const allMatching = await getAllFilteredRides(activeFilters);
+                let filtered = allMatching.filter((r) =>
+                    matchesRatingFilter(ratingSummaries.get(r.id), ratingFilter),
+                );
+                if (sortBy === "-rating") {
+                    filtered = sortByHighestRated(filtered, ratingSummaries);
+                }
+                const perPage = 9;
+                const pages = Math.max(1, Math.ceil(filtered.length / perPage));
+                const safePage = Math.min(page, pages);
+                const slice = filtered.slice((safePage - 1) * perPage, safePage * perPage);
+                if (!cancelled) {
+                    setRides(slice);
+                    setTotalPages(pages);
+                    setTotalItems(filtered.length);
+                    setListLoading(false);
+                }
+                return;
+            }
+
             const result = await getRides(page, 9, activeFilters);
             if (!cancelled) {
                 setRides(result.items);
@@ -140,7 +183,15 @@ export default function Rides() {
         return () => {
             cancelled = true;
         };
-    }, [page, activeFilters]);
+    }, [page, activeFilters, ratingFilter, sortBy, ratingSummaries]);
+
+    const filteredMapRides = useMemo(
+        () =>
+            mapRides.filter((r) =>
+                matchesRatingFilter(ratingSummaries.get(r.id), ratingFilter),
+            ),
+        [mapRides, ratingSummaries, ratingFilter],
+    );
 
     // Fetch lightweight polylines for Map view whenever opened or filters change
     useEffect(() => {
@@ -295,6 +346,19 @@ export default function Rides() {
                         ))}
                     </select>
 
+                    <select
+                        className="input rides-filter-select"
+                        aria-label="Filter by star rating"
+                        value={ratingFilter}
+                        onChange={(e) => setRatingFilter(e.target.value)}
+                    >
+                        {RATING_FILTER_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                            </option>
+                        ))}
+                    </select>
+
                     {isAuthenticated && (
                         <select
                             className="input rides-filter-select"
@@ -316,6 +380,7 @@ export default function Rides() {
                             onChange={(e) => setSortBy(e.target.value)}
                         >
                             <option value="-created">Newest First</option>
+                            <option value="-rating">Highest Rated</option>
                             <option value="distance">Shortest First</option>
                             <option value="-distance">Longest First</option>
                         </select>
@@ -343,7 +408,7 @@ export default function Rides() {
                         {viewMode === "map"
                             ? mapLoading
                                 ? "Updating map…"
-                                : `${mapRides.length} ${mapRides.length === 1 ? "route" : "routes"} matching • click any amber line`
+                                : `${filteredMapRides.length} ${filteredMapRides.length === 1 ? "route" : "routes"} matching • click any amber line`
                             : listLoading
                                 ? "Searching routes…"
                                 : `${totalItems} ${totalItems === 1 ? "route" : "routes"} • Page ${page} of ${totalPages}`}
@@ -416,7 +481,11 @@ export default function Rides() {
                         </div>
                     }
                 >
-                    <RidesMap rides={mapRides} loading={mapLoading} />
+                    <RidesMap
+                        rides={filteredMapRides}
+                        loading={mapLoading}
+                        ratingSummaries={ratingSummaries}
+                    />
                 </Suspense>
             ) : (
                 <>
@@ -490,9 +559,18 @@ export default function Rides() {
                                         )}
                                     </div>
 
-                                    {/* Title, clamped route notes, and state pills */}
+                                    {/* Title, clamped route notes, peer rating, and state pills */}
                                     <div className="ride-card-body">
                                         <h2 className="ride-card-title">{ride.name}</h2>
+
+                                        <div className="card-rating-row">
+                                            <StarRating
+                                                value={ratingSummaries.get(ride.id)?.avgRating || 0}
+                                                count={ratingSummaries.get(ride.id)?.reviewCount}
+                                                size={13}
+                                                emptyLabel="No AARs yet"
+                                            />
+                                        </div>
 
                                         {ride.body && (
                                             <p className="ride-card-excerpt">{ride.body}</p>

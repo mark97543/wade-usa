@@ -11,6 +11,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { POI_CATEGORIES, getPoiCategoryMeta } from '../constants/poiCategories'
 import { pb } from '../lib/pb'
+import StarRating from './StarRating'
 
 maplibregl.setWorkerUrl(
   typeof window !== 'undefined'
@@ -31,7 +32,7 @@ const CATEGORY_COLOR_EXPRESSION = [
   '#f97316',
 ]
 
-export default function PoisMap({ pois = [], loading = false }) {
+export default function PoisMap({ pois = [], loading = false, ratingSummaries = null }) {
   const navigate = useNavigate()
 
   const mapContainerRef = useRef(null)
@@ -504,6 +505,16 @@ export default function PoisMap({ pois = [], loading = false }) {
             </div>
 
             <h3 className="rides-map-popup-title">{selectedPoi.name}</h3>
+
+            {ratingSummaries?.get(selectedPoi.id)?.avgRating > 0 && (
+              <div className="card-rating-row">
+                <StarRating
+                  value={ratingSummaries.get(selectedPoi.id).avgRating}
+                  count={ratingSummaries.get(selectedPoi.id).reviewCount}
+                  size={13}
+                />
+              </div>
+            )}
 
             <div className="rides-map-popup-actions">
               <button

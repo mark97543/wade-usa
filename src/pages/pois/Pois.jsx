@@ -7,10 +7,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { getMapPois, getPois } from '../../services/Poidb'
+import { getAllFilteredPois, getMapPois, getPois } from '../../services/Poidb'
+import {
+  getRatingSummaries,
+  matchesRatingFilter,
+  RATING_FILTER_OPTIONS,
+  sortByHighestRated,
+} from '../../services/Aardb'
 import { POI_CATEGORIES, getPoiCategoryMeta } from '../../constants/poiCategories'
 import { US_STATES } from '../../constants/usStates'
 import { pb } from '../../lib/pb'
+import StarRating from '../../components/StarRating'
 
 const PoisMap = lazy(() => import('../../components/PoisMap'))
 
@@ -33,7 +40,19 @@ export default function Pois() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [stateFilter, setStateFilter] = useState('')
+  const [ratingFilter, setRatingFilter] = useState('')
   const [sortBy, setSortBy] = useState('-created')
+  const [ratingSummaries, setRatingSummaries] = useState(() => new Map())
+
+  useEffect(() => {
+    let cancelled = false
+    getRatingSummaries('poi').then((map) => {
+      if (!cancelled) setRatingSummaries(map)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -59,7 +78,11 @@ export default function Pois() {
   })
 
   const hasActiveFilters = Boolean(
-    searchInput.trim() || categoryFilter || stateFilter || sortBy !== '-created',
+    searchInput.trim() ||
+      categoryFilter ||
+      stateFilter ||
+      ratingFilter ||
+      sortBy !== '-created',
   )
 
   const handleClearFilters = () => {
@@ -67,6 +90,7 @@ export default function Pois() {
     setDebouncedSearch('')
     setCategoryFilter('')
     setStateFilter('')
+    setRatingFilter('')
     setSortBy('-created')
     setPage(1)
   }
@@ -89,12 +113,33 @@ export default function Pois() {
 
   useEffect(() => {
     setPage(1)
-  }, [debouncedSearch, categoryFilter, stateFilter, sortBy])
+  }, [debouncedSearch, categoryFilter, stateFilter, ratingFilter, sortBy])
 
   useEffect(() => {
     let cancelled = false
     async function loadPois() {
       setListLoading(true)
+      if (ratingFilter || sortBy === '-rating') {
+        const allMatching = await getAllFilteredPois(activeFilters)
+        let filtered = allMatching.filter((p) =>
+          matchesRatingFilter(ratingSummaries.get(p.id), ratingFilter),
+        )
+        if (sortBy === '-rating') {
+          filtered = sortByHighestRated(filtered, ratingSummaries)
+        }
+        const perPage = 9
+        const pages = Math.max(1, Math.ceil(filtered.length / perPage))
+        const safePage = Math.min(page, pages)
+        const slice = filtered.slice((safePage - 1) * perPage, safePage * perPage)
+        if (!cancelled) {
+          setPois(slice)
+          setTotalPages(pages)
+          setTotalItems(filtered.length)
+          setListLoading(false)
+        }
+        return
+      }
+
       const result = await getPois(page, 9, activeFilters)
       if (!cancelled) {
         setPois(result.items)
@@ -107,7 +152,15 @@ export default function Pois() {
     return () => {
       cancelled = true
     }
-  }, [page, activeFilters])
+  }, [page, activeFilters, ratingFilter, sortBy, ratingSummaries])
+
+  const filteredMapPois = useMemo(
+    () =>
+      mapPois.filter((p) =>
+        matchesRatingFilter(ratingSummaries.get(p.id), ratingFilter),
+      ),
+    [mapPois, ratingSummaries, ratingFilter],
+  )
 
   useEffect(() => {
     if (viewMode !== 'map' || loadedMapKey === filterKey) return
@@ -262,6 +315,19 @@ export default function Pois() {
             ))}
           </select>
 
+          <select
+            className="input rides-filter-select"
+            aria-label="Filter by star rating"
+            value={ratingFilter}
+            onChange={(e) => setRatingFilter(e.target.value)}
+          >
+            {RATING_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
           {viewMode === 'list' && (
             <select
               className="input rides-filter-select"
@@ -270,6 +336,7 @@ export default function Pois() {
               onChange={(e) => setSortBy(e.target.value)}
             >
               <option value="-created">Newest First</option>
+              <option value="-rating">Highest Rated</option>
               <option value="name">Name A &rarr; Z</option>
               <option value="-name">Name Z &rarr; A</option>
             </select>
@@ -297,7 +364,7 @@ export default function Pois() {
             {viewMode === 'map'
               ? mapLoading
                 ? 'Updating map…'
-                : `${mapPois.length} ${mapPois.length === 1 ? 'location' : 'locations'} matching • click any pin`
+                : `${filteredMapPois.length} ${filteredMapPois.length === 1 ? 'location' : 'locations'} matching • click any pin`
               : listLoading
                 ? 'Searching POIs…'
                 : `${totalItems} ${totalItems === 1 ? 'location' : 'locations'} • Page ${page} of ${totalPages}`}
@@ -369,7 +436,11 @@ export default function Pois() {
             </div>
           }
         >
-          <PoisMap pois={mapPois} loading={mapLoading} />
+          <PoisMap
+            pois={filteredMapPois}
+            loading={mapLoading}
+            ratingSummaries={ratingSummaries}
+          />
         </Suspense>
       ) : (
         <>
@@ -458,6 +529,15 @@ export default function Pois() {
                       onClick={() => navigate(`/pois/${poi.id}`)}
                     >
                       <h2 className="ride-card-title">{poi.name}</h2>
+
+                      <div className="card-rating-row">
+                        <StarRating
+                          value={ratingSummaries.get(poi.id)?.avgRating || 0}
+                          count={ratingSummaries.get(poi.id)?.reviewCount}
+                          size={13}
+                          emptyLabel="No AARs yet"
+                        />
+                      </div>
 
                       {poi.notes && (
                         <p className="ride-card-excerpt">{poi.notes}</p>

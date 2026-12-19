@@ -164,6 +164,27 @@ export async function getRides(page = 1, perPage = 9, filters = {}) {
 }
 
 /**
+ * Fetch all rides matching server-side filters (used when filtering or sorting by
+ * live peer AAR star ratings so client-side rating pagination stays accurate).
+ *
+ * @param {object} [filters={}]
+ * @returns {Promise<Array>}
+ */
+export async function getAllFilteredRides(filters = {}) {
+    try {
+        const sort = ALLOWED_RIDE_SORTS.has(filters.sort) ? filters.sort : '-created'
+        return await pb.collection('rides').getFullList({
+            filter: buildRidesFilter(filters),
+            sort,
+            expand: 'user',
+        })
+    } catch (error) {
+        console.error('Error fetching filtered rides:', error)
+        return []
+    }
+}
+
+/**
  * Fetch a single ride by its unique ID (used for the detail page).
  * This is not public; users must be authenticated to view ride details.
  *

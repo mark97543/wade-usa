@@ -13,6 +13,8 @@ import { getStateName } from '../../constants/usStates'
 import { useAuth } from '../../hooks/useAuth'
 import { pb } from '../../lib/pb'
 import MarkdownBody from '../../components/MarkdownBody'
+import StarRating from '../../components/StarRating'
+import AarSection, { getConditionClass } from '../../components/AarSection'
 
 const PoiPinPicker = lazy(() => import('../../components/PoiPinPicker'))
 
@@ -35,6 +37,7 @@ export default function PoiSlug() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [aarSummary, setAarSummary] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -182,6 +185,26 @@ export default function PoiSlug() {
 
           <h1 className="thread-title">{poi.name}</h1>
 
+          {/* Live peer star rating & latest condition (jumps to AARs) */}
+          <a href="#aars" className="hero-rating-bar">
+            <StarRating
+              value={aarSummary?.avgRating || 0}
+              count={aarSummary?.reviewCount ?? 0}
+              size={16}
+              emptyLabel="No AARs yet — be the first to review"
+            />
+            {aarSummary?.peerVerified && (
+              <span className="badge badge-success">Peer Verified</span>
+            )}
+            {aarSummary?.latestCondition && (
+              <span
+                className={`badge aar-condition-badge ${getConditionClass(aarSummary.latestCondition.status)}`}
+              >
+                {aarSummary.latestCondition.status}
+              </span>
+            )}
+          </a>
+
           {/* Primary action row: Google Maps Directions, Copy Coords, Website */}
           <div className="poi-action-row">
             <a
@@ -248,6 +271,14 @@ export default function PoiSlug() {
           />
         </Suspense>
       </section>
+
+      {/* Peer-Review & After-Action Reports */}
+      <AarSection
+        targetType="poi"
+        targetId={poi.id}
+        ownerId={poi.user}
+        onSummaryChange={setAarSummary}
+      />
     </div>
   )
 }

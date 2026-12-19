@@ -22,6 +22,7 @@ import { decodePolyline } from '../services/parseGPX'
 import { getMapPois } from '../services/Poidb'
 import { POI_CATEGORIES, getPoiCategoryMeta } from '../constants/poiCategories'
 import { pb } from '../lib/pb'
+import StarRating from './StarRating'
 
 const POI_COLOR_EXPRESSION = [
   'match',
@@ -70,7 +71,7 @@ function getRideCoordinates(ride) {
   return []
 }
 
-export default function RidesMap({ rides = [], loading = false }) {
+export default function RidesMap({ rides = [], loading = false, ratingSummaries = null }) {
   const navigate = useNavigate()
 
   const mapContainerRef = useRef(null)
@@ -826,6 +827,16 @@ export default function RidesMap({ rides = [], loading = false }) {
             </div>
 
             <h3 className="rides-map-popup-title">{selectedRide.name}</h3>
+
+            {ratingSummaries?.get(selectedRide.id)?.avgRating > 0 && (
+              <div className="card-rating-row">
+                <StarRating
+                  value={ratingSummaries.get(selectedRide.id).avgRating}
+                  count={ratingSummaries.get(selectedRide.id).reviewCount}
+                  size={13}
+                />
+              </div>
+            )}
 
             <div className="rides-map-popup-actions">
               <button

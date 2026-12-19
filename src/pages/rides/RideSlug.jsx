@@ -11,11 +11,14 @@ import { pb } from '../../lib/pb';
 import { useAuth } from "../../hooks/useAuth";
 import { useNavigate } from 'react-router-dom';
 import MarkdownBody from '../../components/MarkdownBody.jsx';
+import StarRating from '../../components/StarRating.jsx';
+import AarSection, { getConditionClass } from '../../components/AarSection.jsx';
 
 
 export default function RideSlug() {
     const [ride, setRide] = useState(null);
     const [copiedIdx, setCopiedIdx] = useState(null);
+    const [aarSummary, setAarSummary] = useState(null);
     const { rideSlug: id } = useParams();
     const { user, canCreateThread } = useAuth();
     const navigate = useNavigate();
@@ -182,6 +185,26 @@ export default function RideSlug() {
                             </>
                         )}
                     </div>
+
+                    {/* Live peer star rating & latest road condition pill (jumps to AARs) */}
+                    <a href="#aars" className="hero-rating-bar">
+                        <StarRating
+                            value={aarSummary?.avgRating || 0}
+                            count={aarSummary?.reviewCount ?? 0}
+                            size={16}
+                            emptyLabel="No AARs yet — be the first to review"
+                        />
+                        {aarSummary?.peerVerified && (
+                            <span className="badge badge-success">Peer Verified</span>
+                        )}
+                        {aarSummary?.latestCondition && (
+                            <span
+                                className={`badge aar-condition-badge ${getConditionClass(aarSummary.latestCondition.status)}`}
+                            >
+                                {aarSummary.latestCondition.status}
+                            </span>
+                        )}
+                    </a>
                 </div>
             </article>
 
@@ -317,6 +340,14 @@ export default function RideSlug() {
                     </div>
                 </section>
             )}
+
+            {/* Peer-Review & After-Action Reports */}
+            <AarSection
+                targetType="ride"
+                targetId={ride.id}
+                ownerId={ride.user}
+                onSummaryChange={setAarSummary}
+            />
         </div>
     );
 }
