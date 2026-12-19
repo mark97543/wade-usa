@@ -1,9 +1,10 @@
 /**
  * Client-side GPX XML parser built on the browser's native DOMParser (zero dependencies).
- * Normalizes exports from Kurviger, Rever, Gaia, and Garmin into three clean outputs:
+ * Normalizes exports from Kurviger, Rever, Gaia, and Garmin into four clean outputs:
  *  - `stops`: named waypoints / route points (tagged 'stop' vs 'shaping') for storage & stop lists
  *  - `track`: downsampled road-hugging <trkpt> polyline (up to 300 points) for crisp map rendering
  *  - `distance`: total route distance in miles (Haversine sum over full raw track, or stops fallback)
+ *  - `polyline`: compact Google-encoded polyline string (precision 1e5, up to 200 points) for DB storage
  */
 
 /**
@@ -55,14 +56,90 @@ function calcDistanceMiles(points) {
     return Math.round(total * 10) / 10
 }
 
+function encodeSignedValue(value) {
+    let v = value < 0 ? ~(value << 1) : value << 1
+    let encoded = ''
+    while (v >= 0x20) {
+        encoded += String.fromCharCode((0x20 | (v & 0x1f)) + 63)
+        v >>>= 5
+    }
+    encoded += String.fromCharCode(v + 63)
+    return encoded
+}
+
 /**
- * Parse a user-selected `.gpx` File into normalized stops, optional road track, and distance in miles.
+ * Compress an array of `{ lat, lng }` points into a compact Google Encoded Polyline string (1e5).
+ * Compatible with Leaflet, Mapbox, Google Maps, and Valhalla.
+ *
+ * @param {Array<{ lat: number, lng: number }>} points
+ * @returns {string}
+ */
+export function encodePolyline(points) {
+    if (!points || points.length < 2) return ''
+    let prevLat = 0
+    let prevLng = 0
+    let result = ''
+    for (const pt of points) {
+        const lat = Math.round(pt.lat * 1e5)
+        const lng = Math.round(pt.lng * 1e5)
+        result += encodeSignedValue(lat - prevLat)
+        result += encodeSignedValue(lng - prevLng)
+        prevLat = lat
+        prevLng = lng
+    }
+    return result
+}
+
+/**
+ * Decode a Google Encoded Polyline string (precision 1e5) back into `{ lat, lng }` points.
+ * Ready for future interactive Leaflet / Explore All-Rides maps.
+ *
+ * @param {string} encoded
+ * @returns {Array<{ lat: number, lng: number }>}
+ */
+export function decodePolyline(encoded) {
+    if (!encoded) return []
+    const points = []
+    let index = 0
+    let lat = 0
+    let lng = 0
+
+    while (index < encoded.length) {
+        let shift = 0
+        let result = 0
+        let byte
+        do {
+            byte = encoded.charCodeAt(index++) - 63
+            result |= (byte & 0x1f) << shift
+            shift += 5
+        } while (byte >= 0x20)
+        lat += result & 1 ? ~(result >> 1) : result >> 1
+
+        shift = 0
+        result = 0
+        do {
+            byte = encoded.charCodeAt(index++) - 63
+            result |= (byte & 0x1f) << shift
+            shift += 5
+        } while (byte >= 0x20)
+        lng += result & 1 ? ~(result >> 1) : result >> 1
+
+        points.push({ lat: lat / 1e5, lng: lng / 1e5 })
+    }
+
+    return points
+}
+
+/**
+ * Parse a user-selected `.gpx` File into normalized stops, road track, distance (miles),
+ * and a compact encoded polyline string for PocketBase storage.
  *
  * @param {File} file - Browser File object from an <input type="file">
  * @returns {Promise<{
  *   stops: Array<{ name: string, lat: number, lng: number, kind: 'stop' | 'shaping' }>,
  *   track: Array<{ lat: number, lng: number }>,
- *   distance: number
+ *   distance: number,
+ *   polyline: string
  * }>}
  */
 export async function parseGpx(file) {
@@ -126,5 +203,9 @@ export async function parseGpx(file) {
     // Compute total miles from the full raw track when available for best curve accuracy
     const distance = calcDistanceMiles(rawTrack.length >= 2 ? rawTrack : stops)
 
-    return { stops, track, distance }
+    // Encode a compact ~200-point polyline string for lightweight Explore Map / Leaflet rendering
+    const polylineSource = rawTrack.length >= 2 ? samplePoints(rawTrack, 200) : stops
+    const polyline = encodePolyline(polylineSource)
+
+    return { stops, track, distance, polyline }
 }

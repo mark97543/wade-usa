@@ -36,6 +36,7 @@ export default function EditRideSlug() {
     const [stops, setStops] = useState([])
     const [distance, setDistance] = useState('')
     const [distanceSource, setDistanceSource] = useState('')
+    const [polyline, setPolyline] = useState('')
     const [thumbnail, setThumbnail] = useState(null)
     const [thumbnailUrl, setThumbnailUrl] = useState('')
     const [generatingThumb, setGeneratingThumb] = useState(false)
@@ -56,6 +57,7 @@ export default function EditRideSlug() {
                 setIsPublic(data.public !== false)
                 setStops(Array.isArray(data.stops) ? data.stops : [])
                 setDistance(data.distance ? String(data.distance) : '')
+                setPolyline(data.polyline || '')
                 if (data.thumbnail) {
                     setThumbnailUrl(pb.files.getURL(data, data.thumbnail))
                 }
@@ -100,8 +102,14 @@ export default function EditRideSlug() {
         setGpxFile(file)
         setThumbnail(null)
         try {
-            const { stops: parsedStops, track, distance: calcMiles } = await parseGpx(file)
+            const {
+                stops: parsedStops,
+                track,
+                distance: calcMiles,
+                polyline: encodedLine,
+            } = await parseGpx(file)
             setStops(parsedStops)
+            setPolyline(encodedLine)
             if (calcMiles > 0) {
                 setDistance(String(calcMiles))
                 setDistanceSource(track.length >= 2 ? 'track' : 'waypoints')
@@ -138,6 +146,7 @@ export default function EditRideSlug() {
                 stops,
                 thumbnail,
                 distance,
+                polyline,
             })
             navigate(`/rides/${id}`, { replace: true })
         } catch (err) {

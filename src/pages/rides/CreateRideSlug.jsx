@@ -28,6 +28,7 @@ export default function CreateRideSlug() {
     const [isPublic, setIsPublic] = useState(true)
     const [distance, setDistance] = useState('')
     const [distanceSource, setDistanceSource] = useState('')
+    const [polyline, setPolyline] = useState('')
     const [thumbnail, setThumbnail] = useState(null)
     const [thumbnailUrl, setThumbnailUrl] = useState('')
     const [generatingThumb, setGeneratingThumb] = useState(false)
@@ -58,7 +59,7 @@ export default function CreateRideSlug() {
     const handleSave = async () => {
         setError('')
         try {
-            await createRide(name, gpxFile, stops, body, thumbnail, states, isPublic, distance)
+            await createRide(name, gpxFile, stops, body, thumbnail, states, isPublic, distance, polyline)
             navigate('/rides') // only navigate on success!
         } catch (err) {
             const nameErr = err?.response?.data?.name
@@ -78,8 +79,14 @@ export default function CreateRideSlug() {
         setGpxFile(file)
         setThumbnail(null)
         try {
-            const { stops: parsedStops, track, distance: calcMiles } = await parseGpx(file)
+            const {
+                stops: parsedStops,
+                track,
+                distance: calcMiles,
+                polyline: encodedLine,
+            } = await parseGpx(file)
             setStops(parsedStops)
+            setPolyline(encodedLine)
             if (calcMiles > 0) {
                 setDistance(String(calcMiles))
                 setDistanceSource(track.length >= 2 ? 'track' : 'waypoints')
@@ -101,6 +108,7 @@ export default function CreateRideSlug() {
             setStops([])
             setDistance('')
             setDistanceSource('')
+            setPolyline('')
             setThumbnail(null)
         } finally {
             setGeneratingThumb(false)

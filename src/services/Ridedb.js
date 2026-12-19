@@ -12,6 +12,7 @@
  *  - states (multi-select US state codes)
  *  - public (bool: true = public directory, false = personal private garage)
  *  - distance (number, total route length in miles)
+ *  - polyline (plain text, Google-encoded route polyline for map rendering)
  */
 import { pb } from '../lib/pb'
 
@@ -39,6 +40,7 @@ export async function createRide(
     states = [],
     isPublic = true,
     distance = 0,
+    polyline = '',
 ) {
     // PocketBase SDK automatically handles multipart/form-data when passed a FormData instance
     const formData = new FormData()
@@ -48,6 +50,7 @@ export async function createRide(
     formData.append('body', body)
     formData.append('public', String(Boolean(isPublic)))
     formData.append('distance', String(Number(distance) || 0))
+    formData.append('polyline', polyline || '')
 
     // Multi-select fields in FormData expect one entry per selected value under the same key
     states.forEach((st) => {
@@ -135,6 +138,7 @@ export async function updateRide(
         stops = [],
         thumbnail = null,
         distance = 0,
+        polyline = '',
     },
 ) {
     const formData = new FormData()
@@ -156,6 +160,7 @@ export async function updateRide(
         formData.append('gpx_file', gpxFile)
         formData.append('stops', JSON.stringify(stops))
         formData.append('distance', String(Number(distance) || 0))
+        formData.append('polyline', polyline || '')
         if (thumbnail) {
             formData.append('thumbnail', thumbnail)
         }
