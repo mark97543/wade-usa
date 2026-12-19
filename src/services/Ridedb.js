@@ -210,3 +210,24 @@ export async function getUserRides(userId) {
         return { rides: [], totalRides: 0, totalMiles: 0 }
     }
 }
+
+/**
+ * Fetch all public rides with only the lightweight fields needed to plot routes on
+ * the interactive Rides Map (`polyline`, `stops` fallback, `distance`, `states`,
+ * `thumbnail`, and expanded rider handle). Avoids pulling full Markdown bodies.
+ *
+ * @returns {Promise<Array>} Lightweight public ride records ready for map rendering
+ */
+export async function getMapRides() {
+    try {
+        return await pb.collection('rides').getFullList({
+            filter: 'public = true',
+            sort: '-created',
+            expand: 'user',
+            fields: 'id,collectionId,collectionName,name,distance,states,polyline,stops,thumbnail,created,expand.user.username',
+        })
+    } catch (error) {
+        console.error('Error fetching map rides:', error)
+        return []
+    }
+}

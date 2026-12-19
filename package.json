@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "maplibre-gl": "^6.23.0",
     "pocketbase": "^0.29.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

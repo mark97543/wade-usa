@@ -1,24 +1,44 @@
 /**
  * Rides directory (`/rides`).
- * Displays a paginated 3-column route card grid (9 per page) backed by PocketBase's
- * `rides` collection via `getRides()`, showing map thumbnails, mileage, states,
- * and rider handles. Approved riders see the "Create Ride" CTA.
+ * Supports two browse modes via a URL-synced List / Map toggle (`?view=map`):
+ *  - List mode: paginated 3-column route card grid (9 per page) backed by `getRides()`
+ *  - Map mode: lazy-loaded interactive MapLibre explorer (`RidesMap`) backed by `getMapRides()`
+ * Approved riders see the "Create Ride" CTA.
  */
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { getRides } from "../../services/Ridedb";
+import { getMapRides, getRides } from "../../services/Ridedb";
 import { pb } from "../../lib/pb";
+
+// Lazy-load MapLibre so riders browsing List mode or the Forum only download map assets on demand
+const RidesMap = lazy(() => import("../../components/RidesMap"));
 
 export default function Rides() {
     const navigate = useNavigate();
     const { canCreateThread } = useAuth();
+    const [searchParams, setSearchParams] = useSearchParams();
 
-    // Pagination + current page's rides
+    // Browse mode synced with `?view=map` so browser Back returns riders to the same view
+    const viewMode = searchParams.get("view") === "map" ? "map" : "list";
+    const setViewMode = (mode) => {
+        if (mode === "map") {
+            setSearchParams({ view: "map" }, { replace: true });
+        } else {
+            setSearchParams({}, { replace: true });
+        }
+    };
+
+    // Pagination + current page's rides (List mode)
     const [rides, setRides] = useState([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
+
+    // Lightweight full ride list for the interactive Map mode (fetched on first Map open)
+    const [mapRides, setMapRides] = useState([]);
+    const [mapLoaded, setMapLoaded] = useState(false);
+    const [mapLoading, setMapLoading] = useState(false);
 
     // Re-fetch rides from PocketBase automatically whenever `page` changes
     useEffect(() => {
@@ -30,6 +50,27 @@ export default function Rides() {
         }
         loadRides();
     }, [page]);
+
+    // Fetch lightweight polylines for all public rides the first time Map view is opened
+    useEffect(() => {
+        if (viewMode !== "map" || mapLoaded) return;
+        let cancelled = false;
+
+        async function loadMapRides() {
+            setMapLoading(true);
+            const items = await getMapRides();
+            if (!cancelled) {
+                setMapRides(items);
+                setMapLoaded(true);
+                setMapLoading(false);
+            }
+        }
+        loadMapRides();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [viewMode, mapLoaded]);
 
     // Total planned miles 
     const [totalMiles, setTotalMiles] = useState(0);
@@ -98,126 +139,211 @@ export default function Rides() {
                 </div>
             </section>
 
-            {/* Route cards grid (or empty state) */}
-            {rides.length === 0 ? (
-                <aside className="callout">
-                    No rides logged yet&mdash;be the first rider to share a route.
-                </aside>
-            ) : (
-                <section className="rides-grid" aria-label="Shared motorcycle rides">
-                    {rides.map((ride) => (
-                        <article key={ride.id} className="ride-card">
-                            {/* 16:9 road-atlas thumbnail with frosted status & mileage overlays */}
-                            <div className="ride-card-media" style={{ cursor: 'pointer' }} onClick={() => navigate(`/rides/${ride.id}`)}>
-                                {ride.thumbnail ? (
-                                    <img
-                                        src={pb.files.getURL(ride, ride.thumbnail)}
-                                        alt={ride.name}
-                                        loading="lazy"
-                                    />
-                                ) : (
-                                    <div className="ride-card-placeholder" aria-hidden="true">
-                                        <svg
-                                            width="26"
-                                            height="26"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="1.8"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        >
-                                            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
-                                            <line x1="9" y1="3" x2="9" y2="18" />
-                                            <line x1="15" y1="6" x2="15" y2="21" />
-                                        </svg>
-                                        <span>No Map Preview</span>
-                                    </div>
-                                )}
-
-                                <div className="ride-card-overlays">
-                                    {ride.public === false && (
-                                        <span className="ride-pill-dark ride-pill-private">
-                                            Private
-                                        </span>
-                                    )}
-                                    {ride.gpx_file && (
-                                        <span className="ride-pill-dark ride-pill-accent">
-                                            GPX
-                                        </span>
-                                    )}
-                                </div>
-
-                                {Number(ride.distance) > 0 && (
-                                    <span className="ride-pill-dark ride-card-distance">
-                                        {ride.distance} MI
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Title, clamped route notes, and state pills */}
-                            <div className="ride-card-body">
-                                <h2 className="ride-card-title">{ride.name}</h2>
-
-                                {ride.body && (
-                                    <p className="ride-card-excerpt">{ride.body}</p>
-                                )}
-
-                                {ride.states?.length > 0 && (
-                                    <div className="ride-card-states">
-                                        {ride.states.map((st) => (
-                                            <span key={st} className="badge badge-muted">
-                                                {st}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Rider handle and posted date */}
-                            <footer className="ride-card-footer">
-                                <span className="ride-card-rider">
-                                    @{ride.expand?.user?.username || 'Rider'}
-                                </span>
-                                {ride.created && (
-                                    <span>
-                                        {new Date(ride.created).toLocaleDateString(undefined, {
-                                            month: 'short',
-                                            day: 'numeric',
-                                            year: 'numeric',
-                                        })}
-                                    </span>
-                                )}
-                            </footer>
-                        </article>
-                    ))}
-                </section>
-            )}
-
-            {/* Pagination bar (only shown when results span multiple pages) */}
-            {totalPages > 1 && (
-                <nav className="pagination" aria-label="Rides pagination">
-                    <button
-                        type="button"
-                        className="btn btn-secondary"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => p - 1)}
-                    >
-                        &larr; Previous
-                    </button>
-                    <span className="pagination-info">
-                        Page <span className="pagination-current">{page}</span> of{' '}
-                        {totalPages}
+            {/* Browse view switcher: List grid vs Interactive Map */}
+            <div className="rides-view-bar">
+                <div className="rides-view-label">
+                    <span className="section-label" style={{ margin: 0 }}>
+                        {viewMode === "map" ? "Interactive Map Explorer" : "Route Cards"}
                     </span>
+                    <span className="rides-view-sub">
+                        {viewMode === "map"
+                            ? "Click any amber route line to preview and open"
+                            : `Page ${page} of ${totalPages}`}
+                    </span>
+                </div>
+
+                <div
+                    className="rides-view-toggle"
+                    role="tablist"
+                    aria-label="Browse rides view mode"
+                >
                     <button
                         type="button"
-                        className="btn btn-secondary"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => p + 1)}
+                        role="tab"
+                        aria-selected={viewMode === "list"}
+                        className={`rides-view-btn${viewMode === "list" ? " active" : ""}`}
+                        onClick={() => setViewMode("list")}
                     >
-                        Next &rarr;
+                        <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                            <rect x="14" y="14" width="7" height="7" rx="1" />
+                        </svg>
+                        List
                     </button>
-                </nav>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={viewMode === "map"}
+                        className={`rides-view-btn${viewMode === "map" ? " active" : ""}`}
+                        onClick={() => setViewMode("map")}
+                    >
+                        <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                            <line x1="9" y1="3" x2="9" y2="18" />
+                            <line x1="15" y1="6" x2="15" y2="21" />
+                        </svg>
+                        Map
+                    </button>
+                </div>
+            </div>
+
+            {viewMode === "map" ? (
+                <Suspense
+                    fallback={
+                        <div className="rides-map-fallback">
+                            <span className="spinner" aria-hidden="true" />
+                            <span>Loading interactive map&hellip;</span>
+                        </div>
+                    }
+                >
+                    <RidesMap rides={mapRides} loading={mapLoading} />
+                </Suspense>
+            ) : (
+                <>
+                    {/* Route cards grid (or empty state) */}
+                    {rides.length === 0 ? (
+                        <aside className="callout">
+                            No rides logged yet&mdash;be the first rider to share a route.
+                        </aside>
+                    ) : (
+                        <section className="rides-grid" aria-label="Shared motorcycle rides">
+                            {rides.map((ride) => (
+                                <article key={ride.id} className="ride-card">
+                                    {/* 16:9 road-atlas thumbnail with frosted status & mileage overlays */}
+                                    <div className="ride-card-media" style={{ cursor: 'pointer' }} onClick={() => navigate(`/rides/${ride.id}`)}>
+                                        {ride.thumbnail ? (
+                                            <img
+                                                src={pb.files.getURL(ride, ride.thumbnail)}
+                                                alt={ride.name}
+                                                loading="lazy"
+                                            />
+                                        ) : (
+                                            <div className="ride-card-placeholder" aria-hidden="true">
+                                                <svg
+                                                    width="26"
+                                                    height="26"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.8"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                >
+                                                    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                                                    <line x1="9" y1="3" x2="9" y2="18" />
+                                                    <line x1="15" y1="6" x2="15" y2="21" />
+                                                </svg>
+                                                <span>No Map Preview</span>
+                                            </div>
+                                        )}
+
+                                        <div className="ride-card-overlays">
+                                            {ride.public === false && (
+                                                <span className="ride-pill-dark ride-pill-private">
+                                                    Private
+                                                </span>
+                                            )}
+                                            {ride.gpx_file && (
+                                                <span className="ride-pill-dark ride-pill-accent">
+                                                    GPX
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {Number(ride.distance) > 0 && (
+                                            <span className="ride-pill-dark ride-card-distance">
+                                                {ride.distance} MI
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Title, clamped route notes, and state pills */}
+                                    <div className="ride-card-body">
+                                        <h2 className="ride-card-title">{ride.name}</h2>
+
+                                        {ride.body && (
+                                            <p className="ride-card-excerpt">{ride.body}</p>
+                                        )}
+
+                                        {ride.states?.length > 0 && (
+                                            <div className="ride-card-states">
+                                                {ride.states.map((st) => (
+                                                    <span key={st} className="badge badge-muted">
+                                                        {st}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Rider handle and posted date */}
+                                    <footer className="ride-card-footer">
+                                        <span className="ride-card-rider">
+                                            @{ride.expand?.user?.username || 'Rider'}
+                                        </span>
+                                        {ride.created && (
+                                            <span>
+                                                {new Date(ride.created).toLocaleDateString(undefined, {
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                    year: 'numeric',
+                                                })}
+                                            </span>
+                                        )}
+                                    </footer>
+                                </article>
+                            ))}
+                        </section>
+                    )}
+
+                    {/* Pagination bar (only shown when results span multiple pages) */}
+                    {totalPages > 1 && (
+                        <nav className="pagination" aria-label="Rides pagination">
+                            <button
+                                type="button"
+                                className="btn btn-secondary"
+                                disabled={page <= 1}
+                                onClick={() => setPage((p) => p - 1)}
+                            >
+                                &larr; Previous
+                            </button>
+                            <span className="pagination-info">
+                                Page <span className="pagination-current">{page}</span> of{' '}
+                                {totalPages}
+                            </span>
+                            <button
+                                type="button"
+                                className="btn btn-secondary"
+                                disabled={page >= totalPages}
+                                onClick={() => setPage((p) => p + 1)}
+                            >
+                                Next &rarr;
+                            </button>
+                        </nav>
+                    )}
+                </>
             )}
         </div>
     )
